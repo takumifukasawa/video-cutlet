@@ -1,3 +1,4 @@
+import { Brand } from "./Brand";
 import { LayoutMenu } from "./Workspace";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { canUndo, db, persist, ui, undo } from "./model";
@@ -13,16 +14,7 @@ export function StudioHeader() {
   const busy = !!ui.busy;
   return (
     <header>
-      <div className="brand">
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path
-            fill="currentColor"
-            fillRule="evenodd"
-            d="M0 0H12V12H0Z M2 10H10V2Z"
-          />
-        </svg>
-        <strong>Video Cutlet</strong>
-      </div>
+      <Brand />
       {[translate("録画", "Record"), translate("編集", "Edit")].map((l, i) => (
         <button
           key={l}

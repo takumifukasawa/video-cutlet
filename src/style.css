@@ -551,6 +551,7 @@ div > label .color-chip span {
 }
 .color-picker:popover-open {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-row);
   width: 232px;
   padding: 10px;
@@ -562,7 +563,11 @@ div > label .color-chip span {
     flip-block flip-inline;
   font: var(--text-body) monospace;
 }
+.color-picker input {
+  flex: 1;
+}
 .color-picker output {
+  flex: none;
   min-width: 3ch;
 }
 .color-picker i {

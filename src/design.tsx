@@ -1,0 +1,155 @@
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { Brand } from "./Brand";
+import { CheckField, ColorField, RangeField, SelectField } from "./Inputs";
+import "./theme.css";
+import "./style.css";
+import "./design.css";
+
+const colors = {
+  base: "背景",
+  panel: "パネル",
+  raised: "ボタン",
+  field: "入力面",
+  line: "境界",
+  ink: "本文",
+  muted: "補足",
+  accent: "選択",
+  clip: "クリップ",
+  playhead: "再生位置",
+};
+const sizes = {
+  "text-body": "本文",
+  "text-small": "補足",
+  "header-height": "ヘッダー",
+  "pane-height": "パネル見出し",
+  "space-inline": "横の間隔",
+  "space-row": "行の間隔",
+  "radius-control": "角丸",
+  "chevron-size": "開閉矢印",
+  "button-padding": "ボタンの余白",
+  "input-padding": "入力欄の余白",
+};
+function Samples() {
+  const [name, rename] = useState("動画 1");
+  const [fps, setFps] = useState(60);
+  const [volume, setVolume] = useState(75);
+  const [enabled, check] = useState(true);
+  const [color, setColor] = useState("#ffcc66");
+  return (
+    <>
+      <details open>
+        <summary>動画の設定</summary>
+        <section>
+          <label>
+            動画名
+            <input value={name} onChange={(e) => rename(e.target.value)} />
+          </label>
+          <SelectField
+            label="フレームレート"
+            options={[60, 30, 24].map((value) => ({
+              value,
+              label: value + " fps",
+            }))}
+            value={fps}
+            onChange={setFps}
+          />
+          <ColorField label="文字色" value={color} onChange={setColor} />
+        </section>
+      </details>
+      <details open>
+        <summary>音声</summary>
+        <section>
+          <RangeField
+            label="音量"
+            value={volume}
+            min={0}
+            max={100}
+            step={1}
+            display={volume + "%"}
+            onChange={setVolume}
+          />
+          <CheckField label="効果音" value={enabled} onChange={check} />
+        </section>
+      </details>
+    </>
+  );
+}
+function Guide() {
+  const [theme, setTheme] = useState("steel");
+  const [version, reset] = useState(0);
+  const css = getComputedStyle(document.documentElement);
+  const token = (key: string) => css.getPropertyValue("--" + key).trim();
+  return (
+    <>
+      <header>
+        <Brand />
+        <a href="./">スタジオに戻る</a>
+        <div className="grow" />
+        {["Steel", "Copper"].map((name) => (
+          <button
+            key={name}
+            aria-pressed={theme === name.toLowerCase()}
+            className={theme === name.toLowerCase() ? "on" : ""}
+            onClick={() => {
+              document.documentElement.dataset.theme = name.toLowerCase();
+              setTheme(name.toLowerCase());
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </header>
+      <main>
+        <h1>デザインガイド</h1>
+        <p>
+          録画と編集で使う共通部品を実寸で確認できます。ここでの変更はプロジェクトや設定に保存されません。
+        </p>
+        <h2>配色</h2>
+        <div className="palette">
+          {Object.entries(colors).map(([key, title]) => (
+            <div key={key}>
+              <div style={{ background: token(key) }} />
+              {title}
+              <code>{token(key)}</code>
+            </div>
+          ))}
+        </div>
+        <div className="examples">
+          <div>
+            <h2>
+              インスペクター{" "}
+              <button onClick={() => reset(version + 1)}>初期値に戻す</button>
+            </h2>
+            <div className="sample">
+              <Samples key={version} />
+            </div>
+            <p>見出しで開閉し、文字色から HEX と RGB を編集できます。</p>
+            <h2>ボタンの状態</h2>
+            <div className="actions" inert>
+              <button>通常</button>
+              <button className="primary">主操作</button>
+              <button className="on">選択中</button>
+              <button className="danger">削除確認</button>
+              <button disabled>無効</button>
+            </div>
+          </div>
+          <div>
+            <h2>文字と寸法</h2>
+            <div className="dimensions">
+              {Object.entries(sizes).map(([key, title]) => (
+                <div key={key}>
+                  <span>{title}</span>
+                  <code>--{key}</code>
+                  <b>{token(key)}</b>
+                </div>
+              ))}
+            </div>
+            <p>本文の行高は 1.35、ボタンは 1.25。見出しは太さで区別します。</p>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<Guide />);

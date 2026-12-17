@@ -218,6 +218,11 @@ test("独自の選択メニューと色入力", async ({ page }, testInfo) => {
   await expect(picker).toBeInViewport();
   const hex = picker.getByLabel("HEX");
   const before = await hex.inputValue();
+  await hex.fill("ffffff");
+  await expect(picker.locator("output")).toHaveText(["255", "255", "255"]);
+  expect(await picker.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+    0,
+  );
   await hex.fill("123456");
   await expect(color).toHaveText("#123456");
   await picker.getByRole("slider").first().press("ArrowRight");
@@ -258,4 +263,23 @@ test("ロゴのマークと文字の中心、タイムライン選択の数値�
   await expect(name).not.toHaveValue(original);
   await timeline.selectOption(first);
   await expect(name).toHaveValue(original);
+});
+
+test("デザインガイドの配色とカラーピッカー", async ({ page }, testInfo) => {
+  await page.goto("./design.html");
+  await page.getByRole("button", { name: "Copper" }).click();
+  await expect(page.locator(".palette")).toContainText("#e89d74");
+  await page.getByRole("button", { name: "文字色" }).click();
+  const picker = page.getByRole("dialog");
+  await picker.getByLabel("HEX").fill("#ffffff");
+  await expect(picker.locator("output")).toHaveText(["255", "255", "255"]);
+  expect(await picker.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+    0,
+  );
+  await page.screenshot({ path: testInfo.outputPath("guide.png") });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "初期値に戻す" }).click();
+  await expect(page.getByRole("button", { name: "文字色" })).toHaveText(
+    "#FFCC66",
+  );
 });

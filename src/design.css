@@ -1,0 +1,92 @@
+body.guide {
+  margin: 0;
+  overflow: auto;
+}
+.guide header {
+  padding-inline: max(16px, (100vw - 980px)/2);
+}
+.guide main {
+  display: block;
+  max-width: 1012px;
+  height: auto;
+  margin: auto;
+  padding: 32px 16px;
+}
+.guide h1 {
+  font-size: 22px;
+  margin: 0;
+}
+.guide p {
+  margin: 8px 0;
+  line-height: 1.6;
+}
+.guide h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  font-size: 14px;
+  margin: 24px 0 10px;
+}
+.guide h2 button {
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+.palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  gap: 8px;
+}
+.palette > div > div {
+  height: 56px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  margin-bottom: 7px;
+}
+.guide code {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-small);
+  margin-top: 3px;
+}
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 0 40px;
+}
+.sample,
+.dimensions,
+.actions {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.sample details:last-child {
+  border: 0;
+}
+.sample input:not([type]) {
+  flex: 1;
+}
+.actions {
+  padding: 12px;
+  display: flex;
+  gap: var(--space-inline);
+  flex-wrap: wrap;
+}
+.dimensions > div {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  align-items: center;
+  padding: 9px 12px;
+}
+.dimensions > div + div {
+  border-top: 1px solid var(--line);
+}
+.dimensions b {
+  text-align: right;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.guide .dimensions code {
+  margin: 0;
+}
