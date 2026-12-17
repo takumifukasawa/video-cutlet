@@ -1,0 +1,119 @@
+:root,
+[data-theme="steel"] {
+  --base: #0e0f10;
+  --panel: #1b1d20;
+  --raised: #26292d;
+  --field: #121316;
+  --line: #393e44;
+  --ink: #eaedf1;
+  --muted: #aab1ba;
+  --accent: #b3cce6;
+  --clip: #384553;
+  --audio: #2d333b;
+  --wave: #a4b4c6;
+  --playhead: #ff7068;
+}
+[data-theme="copper"] {
+  --base: #141211;
+  --panel: #252220;
+  --raised: #312c29;
+  --field: #1b1817;
+  --line: #47413d;
+  --ink: #f0ece9;
+  --muted: #bdb4af;
+  --accent: #e89d74;
+  --clip: #664b3d;
+  --audio: #3e4045;
+  --wave: #a9b6c7;
+  --playhead: #ffc887;
+}
+.preferences-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+}
+.preferences {
+  width: 446px;
+  max-width: 94vw;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 24px;
+  box-shadow: 0 18px 80px #0009;
+}
+.preferences::backdrop {
+  background: #0008;
+}
+.preferences h2 {
+  font-size: 18px;
+  margin: 0 0 22px;
+}
+.preferences fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.preferences legend {
+  padding: 0;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.themes,
+.languages,
+.prefs-actions {
+  display: flex;
+  gap: 10px;
+}
+.themes {
+  margin-bottom: 22px;
+}
+.preferences label {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px;
+  background: var(--field);
+  color: var(--ink);
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  accent-color: var(--accent);
+}
+.preferences input {
+  margin: 0;
+}
+.preferences label:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--field));
+}
+.swatches {
+  display: flex;
+  width: 100%;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.swatches i {
+  position: static;
+  flex: 1;
+  height: 36px;
+  cursor: pointer;
+}
+.preferences p {
+  line-height: 1.6;
+  margin: 14px 0 22px;
+}
+.preferences [role="alert"] {
+  color: #ff9589;
+}
+.prefs-actions {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.prefs-actions button {
+  min-width: 88px;
+}

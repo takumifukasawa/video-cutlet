@@ -1,0 +1,96 @@
+import {
+  change,
+  clamp,
+  db,
+  locate,
+  project,
+  render,
+  total,
+  ui,
+  uid,
+  undo,
+} from "./model";
+import { toggle } from "./Preview";
+export function seek(t: number) {
+  ui.playing = false;
+  ui.time = clamp(t, 0, total());
+  render();
+}
+export function play() {
+  if (!total()) return;
+  if (ui.time >= total()) ui.time = 0;
+  ui.playing = !ui.playing;
+  render();
+}
+export function stage(n: number) {
+  if (configured())
+    change(() => (db.settings.stage = Math.max(1, db.settings.stage + n)));
+}
+import { config } from "./model";
+const configured = () => config.stage && !ui.busy;
+export function split() {
+  const hit = locate(ui.time);
+  if (!hit || Math.min(hit.time - hit.c.start, hit.c.end - hit.time) < 0.05)
+    return;
+  change(() => {
+    const { c, time } = hit,
+      r = { ...c, start: time, id: uid() };
+    c.end = time;
+    project().clips.splice(project().clips.indexOf(c) + 1, 0, r);
+    ui.clip = r.id;
+  });
+}
+export function duplicate(remove = false) {
+  const list = project().clips,
+    i = list.findIndex((c) => c.id === ui.clip);
+  if (i < 0) return;
+  change(() => {
+    if (remove) list.splice(i, 1);
+    else list.splice(i + 1, 0, { ...list[i], id: (ui.clip = uid()) });
+    ui.playing = false;
+  });
+}
+export function keys(e: KeyboardEvent) {
+  if (e.isComposing || e.altKey || document.querySelector("dialog[open]"))
+    return;
+  const key = e.key.toLowerCase(),
+    mod = e.metaKey || e.ctrlKey;
+  if (
+    mod &&
+    (key === "z" || key === "y") &&
+    !ui.busy &&
+    (e.view === window ||
+      !(e.target as HTMLElement).closest?.("input,textarea,[contenteditable]"))
+  ) {
+    const input = e.target as HTMLInputElement;
+    if (input.type === "number" && input.defaultValue !== input.value) return;
+    e.preventDefault();
+    e.stopPropagation();
+    undo(key === "y" || e.shiftKey);
+    return;
+  }
+  const el = e.target as HTMLElement;
+  if (
+    el.closest?.(
+      "textarea,input:not([type=range],[type=checkbox]),[contenteditable=true]",
+    ) ||
+    e.altKey
+  )
+    return;
+  const dir = key === "arrowleft" ? -1 : key === "arrowright" ? 1 : 0;
+  if (!db.edit && !mod && !e.shiftKey && key === "r") {
+    if (!e.repeat) void toggle();
+  } else if (ui.busy) return;
+  else if (db.edit && mod && key === "d") duplicate();
+  else if (mod) return;
+  else if (!db.edit && dir && configured()) stage(dir);
+  else if (!db.edit) return;
+  else if (dir) seek(ui.time + dir * (e.shiftKey ? 1 : 1 / 60));
+  else if (key === "home" || key === "end") seek(key === "home" ? 0 : total());
+  else if (key === " ") play();
+  else if (key === "s") split();
+  else if (["backspace", "delete"].includes(key)) duplicate(true);
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+}

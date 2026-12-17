@@ -4,22 +4,21 @@
 
 ## 現在地
 
-Chrome 向けの録画・編集・MP4 書き出しをローカルで検証した。**アプリと agent-harness の導入ファイルは未追跡**。docs だけでは別の clone や worktree で起動できない。既存の作業ディレクトリで続ける。
+Chrome 向けの録画・編集・MP4 書き出しをローカルで検証した。新しい clone では `npm ci` と `harness install` で依存と配布物を復元する。
 
 ## 状態
 
 | 項目 | 状態 | 出典 |
 |---|---|---|
-| main の変更 | アプリと harness は未 commit。録画素材や比較画像はローカルにのみ保存 | `git status --short -uall` と `git log --oneline -10` |
+| main の変更 | アプリと harness の導入ファイルを Git で管理。録画素材や比較画像はローカルにのみ保存 | `git status --short -uall` と `git log --oneline -10` |
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
 | agent-harness | ローカルに導入済み。Git hook は有効。Codex の deny hook は未信頼 | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
 | 音声と起動 | 効果音の間隔に乱れあり。macOS の起動用アプリは作成済みで Finder からの動作は未確認 | [検証課題](tech-debt.md) |
 
 ## NEXT
 
-1. **作業ファイルを保全する** 別の worktree に移る前にアプリと harness の未追跡ファイルを確認し、commit 対象を整理する。素材とローカル設定は含めない。
-2. **音のずれを切り分ける** [デモ](http://127.0.0.1:4173/__studio/) →「録画」→ ゲームをクリック → R で録画する。等速の元テイクで音の間隔を先に調べ、その後に書き出し結果を比較する。元テイクにも乱れがあるため、書き出しだけでは原因を特定できない。
-3. **起動経路を確認する** Finder → リポジトリ直下の Video Cutlet.app →「デモ」の順に開く。初回起動と同じゲームを再度選んだ場合のサーバー再利用を確認する。
+1. **音のずれを切り分ける** [デモ](http://127.0.0.1:4173/__studio/) →「録画」→ ゲームをクリック → R で録画する。等速の元テイクで音の間隔を先に調べ、その後に書き出し結果を比較する。元テイクにも乱れがあるため、書き出しだけでは原因を特定できない。
+2. **起動経路を確認する** Finder → リポジトリ直下の Video Cutlet.app →「デモ」の順に開く。初回起動と同じゲームを再度選んだ場合のサーバー再利用を確認する。
 
 ## 未確定事項
 

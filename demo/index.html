@@ -1,0 +1,123 @@
+<!doctype html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * {
+      margin: 0;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+  <canvas></canvas>
+  <script>
+    const c = document.querySelector("canvas"),
+      g = c.getContext("2d"),
+      q = new URLSearchParams(location.search);
+    let x = 0.5,
+      y = 0.5,
+      beat = -1;
+    const audio = new AudioContext();
+    const params = [
+      { type: "color", key: "color", label: "ボールの色", value: "#ffcc66" },
+      { type: "bool", key: "sound", label: "効果音", value: true },
+      {
+        type: "number",
+        key: "speed",
+        label: "速さ",
+        min: 1,
+        max: 5,
+        step: 1,
+        value: 2,
+      },
+      {
+        type: "select",
+        key: "theme",
+        label: "テーマ",
+        value: "ocean",
+        reload: true,
+        options: [
+          ["ocean", "海"],
+          ["night", "夜"],
+        ],
+      },
+    ];
+    const state = {};
+    for (const p of params)
+      state[p.key] = p.value = q.has(p.key)
+        ? p.type === "bool"
+          ? q.get(p.key) === "1"
+          : q.get(p.key)
+        : p.value;
+    if (q.has("admode"))
+      window.__adParams = {
+        params,
+        set(k, v) {
+          state[k] = v;
+        },
+      };
+    onresize = () => {
+      c.width = innerWidth;
+      c.height = innerHeight;
+    };
+    onresize();
+    onpointerdown = (e) => {
+      audio.resume();
+      x = e.clientX / c.width;
+      y = e.clientY / c.height;
+    };
+    function frame(t) {
+      const w = c.width,
+        h = c.height,
+        s = w / 100;
+      const gradient = g.createLinearGradient(0, 0, w, h);
+      gradient.addColorStop(0, state.theme === "night" ? "#312752" : "#116d86");
+      gradient.addColorStop(1, "#071933");
+      g.fillStyle = gradient;
+      g.fillRect(0, 0, w, h);
+      g.save();
+      g.scale(s, s);
+      g.textAlign = "center";
+      g.fillStyle = "#fff";
+      g.font = "bold 3px sans-serif";
+      g.fillText("STAGE   " + (q.get("stage") || 1).padStart(2, "0"), 50, 9);
+      g.translate(x * 100, (y * h) / s);
+      for (let i = 1; i < 5; i++) {
+        g.strokeStyle = "#ffffff35";
+        g.beginPath();
+        g.arc(0, 0, i * 9, 0, 7);
+        g.stroke();
+      }
+      g.rotate(t * 0.001 * state.speed);
+      for (let i = 0; i < 4; i++) {
+        g.rotate(Math.PI / 2);
+        g.fillStyle = ["#69e9df", "#fb8888", "#cbbaff", "#fff"][i];
+        g.beginPath();
+        g.arc(9 * (i + 1), 0, 2 + i * 0.38, 0, 7);
+        g.fill();
+      }
+      g.fillStyle = state.color;
+      g.beginPath();
+      g.arc(0, 0, 5 + 2 * (1 - (t % 1000) / 1000) ** 5, 0, 7);
+      g.fill();
+      g.restore();
+      if (beat !== Math.floor(t / 1000)) {
+        beat = Math.floor(t / 1000);
+        if (state.sound && audio.state === "running") {
+          const o = audio.createOscillator(),
+            v = audio.createGain();
+          v.gain.value = 0.1;
+          o.connect(v).connect(audio.destination);
+          o.start();
+          o.stop(audio.currentTime + 0.08);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    frame(0);
+  </script>
+</body>

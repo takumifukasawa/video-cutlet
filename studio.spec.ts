@@ -1,0 +1,191 @@
+import { test, expect } from "@playwright/test";
+test("デモの録画・再読込・編集・書き出し", async ({ page }, testInfo) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (e) => errors.push(e));
+  page.on("response", (r) => {
+    if (!r.ok() && r.status() !== 304) console.log(r.status(), r.url());
+  });
+  await page.goto("./");
+  await expect(page.getByText("1600×2000 → 1600×2000")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("studio.png") });
+  await page.locator("iframe").click();
+  await page.keyboard.press("r");
+  await expect(page.locator("header span")).toHaveText("録画中");
+  await page.waitForTimeout(10000);
+  await page.keyboard.press("r");
+  await expect(page.locator("header span")).toContainText("保存しました", {
+    timeout: 15000,
+  });
+  console.log(await page.locator("header span").textContent());
+  await page.reload();
+  await page.getByText(/編集/).click();
+  await page.getByText("＋ タイムラインに追加").click();
+  await page.locator(".clip").click();
+  await page.keyboard.press("s");
+  await expect(page.locator(".clip")).toHaveCount(2);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".clip")).toHaveCount(1);
+  await page
+    .locator(".clip")
+    .click({ position: { x: 120, y: 20 }, timeout: 3000 });
+  await page.getByRole("spinbutton").fill("1.15");
+  await page.getByRole("spinbutton").press("Enter");
+  await page.getByText("＋ 文字").click();
+  const takeName = page.getByLabel("テイク名");
+  const oldName = await takeName.inputValue();
+  await takeName.fill("収録 A");
+  const overlay = page.locator("textarea");
+  await overlay.fill("今すぐプレイ");
+  await page.keyboard.press("Control+z");
+  await expect(overlay).toHaveValue("テキスト");
+  await page.keyboard.press("Meta+z");
+  await expect(takeName).toHaveValue(oldName);
+  await page.keyboard.press("Control+Shift+z");
+  await expect(takeName).toHaveValue("収録 A");
+  await page.keyboard.press("Control+y");
+  await expect(overlay).toHaveValue("今すぐプレイ");
+  await page.getByText("▶ 再生").click();
+  await page.waitForTimeout(500);
+  await page.getByText("Ⅱ 停止").click();
+  await page.screenshot({ path: testInfo.outputPath("edit.png") });
+  const download = page.waitForEvent("download", { timeout: 45000 });
+  await page.getByText("MP4 を書き出す").click();
+  await (await download).saveAs(testInfo.outputPath("out.mp4"));
+  const result = await page.evaluate(async () => {
+    const data = await (await fetch("data/project.json")).json();
+    const v = document.createElement("video");
+    v.src = document.querySelector("a")!.href;
+    await new Promise<void>((resolve, reject) => {
+      v.onloadedmetadata = () => resolve();
+      v.onerror = reject;
+    });
+    return {
+      width: v.videoWidth,
+      height: v.videoHeight,
+      duration: v.duration,
+      source: data.takes[0].duration,
+    };
+  });
+  expect(result.width).toBe(800);
+  expect(result.height).toBe(1000);
+  expect(Math.abs(result.duration - result.source / 1.15)).toBeLessThanOrEqual(
+    2 / 60,
+  );
+  expect(errors).toEqual([]);
+});
+
+test("配色と言語のプレビュー・取消・保存・復元", async ({ page }, testInfo) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const root = page.locator("html");
+  await page.goto("./");
+  await expect(root).toHaveAttribute("data-theme", "steel");
+  await button("設定").click();
+  await page.getByLabel("Copper").check();
+  await page.getByLabel("English").check();
+  await expect(root).toHaveAttribute("data-theme", "copper");
+  await expect(button("Record")).toBeAttached();
+  await page.keyboard.press("r");
+  await page.keyboard.press("Escape");
+  await expect(root).toHaveAttribute("lang", "ja");
+  await expect(root).toHaveAttribute("data-theme", "steel");
+  await button("設定").click();
+  await page.screenshot({ path: testInfo.outputPath("steel.png") });
+  await page.getByLabel("Copper").check();
+  await page.getByLabel("English").check();
+  await page.screenshot({ path: testInfo.outputPath("copper.png") });
+  await button("Save").click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "copper");
+  await expect(root).toHaveAttribute("lang", "en");
+  await expect(button("Record")).toBeVisible();
+  await page.locator("header button").filter({ hasText: "Edit" }).click();
+  await expect(page.getByText("Export MP4")).toBeVisible();
+  await button("Settings").click();
+  await page.getByLabel("Steel").check();
+  await page.getByLabel("日本語").check();
+  await button("保存").click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+});
+
+test("パネルの移動、サイズ、保存、名前入力と履歴", async ({
+  page,
+}, testInfo) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (e) => errors.push(e));
+  await page.goto("./");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("録画").click();
+  const position = async (id: string) =>
+    (await page.locator(".pane-" + id).boundingBox())!;
+  async function move(from: string, to: string, x: number, y: number) {
+    const dest = await position(to),
+      src = await position(from);
+    await page.mouse.move(src.x + 50, src.y + 16);
+    await page.mouse.down();
+    await page.mouse.move(dest.x + dest.width * x, dest.y + dest.height * y, {
+      steps: 10,
+    });
+    await page.mouse.up();
+  }
+  await expect(page.getByText("1600×2000 → 1600×2000")).toBeVisible();
+  const game = page.frames()[1];
+  await move("inspector", "preview", 0.5, 0.5);
+  await expect.poll(async () => (await position("inspector")).x).toBe(0);
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => (await position("preview")).x).toBe(0);
+  await page.keyboard.press("Control+Shift+z");
+  await expect.poll(async () => (await position("inspector")).x).toBe(0);
+  expect(page.frames()[1] === game).toBeTruthy();
+  const divider = (await page.locator(".divider").boundingBox())!;
+  const width = (await position("inspector")).width;
+  await page.mouse.move(divider.x + 3, divider.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(divider.x - 67, divider.y + 30, { steps: 12 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await position("inspector")).width)
+    .toBe(width - 70);
+  await page.keyboard.press("Meta+z");
+  await expect
+    .poll(async () => (await position("inspector")).width)
+    .toBe(width);
+  await page.locator("header button").filter({ hasText: "編集" }).click();
+  const name = page.getByLabel("動画名");
+  const before = await name.inputValue();
+  await name.fill("予告編");
+  await page.keyboard.press("Control+z");
+  await expect(name).toHaveValue(before);
+  await page.keyboard.press("Control+y");
+  await expect(name).toHaveValue("予告編");
+  await page.locator(".pane-preview .pane-title").click();
+  await page.keyboard.press("Meta+z");
+  await expect(name).toHaveValue(before);
+  await button("新規").click();
+  await expect(name).not.toHaveValue(before);
+  await page.keyboard.press("Control+z");
+  await expect(name).toHaveValue(before);
+  await move("tracks", "inspector", 0.45, 0.96);
+  await expect
+    .poll(async () => (await position("tracks")).x)
+    .toBeGreaterThan(500);
+  await page.screenshot({ path: testInfo.outputPath("layout.png") });
+  await button("レイアウト").click();
+  await page.getByLabel("配置名", { exact: true }).fill("確認用");
+  await button("名前を付けて保存").click();
+  await expect(
+    page.getByLabel("保存済みの配置").locator("option:checked"),
+  ).toHaveText("確認用");
+  await button("閉じる").click();
+  await page.reload();
+  await expect
+    .poll(async () => (await position("tracks")).x)
+    .toBeGreaterThan(500);
+  await button("レイアウト").click();
+  await page.getByLabel("保存済みの配置").selectOption({ label: "標準" });
+  await button("閉じる").click();
+  await expect.poll(async () => (await position("tracks")).x).toBe(0);
+  expect(errors).toEqual([]);
+});

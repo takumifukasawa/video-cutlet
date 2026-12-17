@@ -1,0 +1,29 @@
+{
+  "name": "video-cutlet",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "node server.mjs",
+    "dev": "node server.mjs",
+    "build": "tsc && vite build",
+    "format": "prettier --write .",
+    "test": "playwright test",
+    "app": "node make-app.mjs"
+  },
+  "dependencies": {
+    "@fontsource/m-plus-1": "^5.3.2",
+    "express": "^5.3.0",
+    "mediabunny": "^1.66.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

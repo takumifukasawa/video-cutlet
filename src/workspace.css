@@ -1,0 +1,149 @@
+main.workspace {
+  display: block;
+  overflow: auto;
+  background: var(--base);
+}
+.workspace-surface {
+  position: relative;
+}
+.pane,
+.divider,
+.dock-hint {
+  position: absolute;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  min-width: 0;
+  overflow: hidden;
+}
+.pane-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 33px;
+  flex-shrink: 0;
+  padding: 0 13px;
+  background: var(--raised);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.pane-title:before {
+  content: "";
+  width: 9px;
+  height: 14px;
+  background: radial-gradient(var(--muted) 1px, transparent 1.2px) 0 0 / 4px 5px;
+}
+.pane-title:hover {
+  color: var(--accent);
+}
+.pane-title:active {
+  cursor: grabbing;
+}
+.pane aside,
+.pane .library {
+  min-height: 0;
+  flex: 1;
+  width: 100%;
+  border: none;
+}
+.pane .center {
+  min-height: 0;
+}
+.pane .empty {
+  top: 45%;
+  pointer-events: none;
+}
+.pane .bar {
+  padding: 10px 12px;
+}
+.pane .record {
+  padding: 8px 16px;
+}
+.pane footer {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: auto;
+  border-top: none;
+  padding: 9px;
+  gap: 7px;
+}
+.pane .scroll {
+  min-height: 0;
+}
+.pane footer input[type="range"] {
+  min-width: 0;
+  width: 100px;
+}
+.pane footer label {
+  min-width: 0;
+}
+.pane footer button {
+  white-space: nowrap;
+}
+.pane .library article > div {
+  flex-wrap: wrap;
+}
+.pane aside section > div {
+  flex-wrap: wrap;
+}
+.pane aside section > div .grow {
+  min-width: 42px;
+}
+.divider {
+  touch-action: none;
+  user-select: none;
+}
+.divider.x {
+  cursor: col-resize;
+}
+.divider.y {
+  cursor: row-resize;
+}
+.divider:hover,
+.divider:active {
+  background: var(--accent);
+}
+.dragging iframe {
+  pointer-events: none !important;
+}
+.dragging {
+  user-select: none;
+}
+.dock-hint {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 2px solid var(--accent);
+  z-index: 2;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.dock-hint b {
+  padding: 7px 12px;
+  border-radius: 4px;
+  background: var(--base);
+  color: var(--accent);
+}
+.layout-trigger,
+.layout-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.layout-row {
+  margin-top: 12px;
+}
+.layout-menu select {
+  width: 150px;
+}
+header .layout-trigger,
+header .preferences-trigger {
+  padding: 7px 11px;
+  margin: 0;
+}

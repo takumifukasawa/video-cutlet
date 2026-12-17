@@ -1,0 +1,13 @@
+node_modules/
+dist/
+projects/
+test-results/
+/Video Cutlet.app/
+.capture-result/
+.harness/
+.agents/
+.claude/
+.codex/
+AGENTS.md
+CLAUDE.md
+docs/
