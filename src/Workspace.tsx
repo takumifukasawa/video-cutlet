@@ -127,6 +127,8 @@ export function LayoutMenu() {
             aria-label={t("配置名", "Layout name")}
             placeholder={t("新しい配置名", "New layout name")}
             value={name}
+            aria-invalid={duplicate}
+            aria-describedby="layout-feedback"
             maxLength={48}
             onChange={(e) => setName(e.target.value)}
           />
@@ -134,7 +136,11 @@ export function LayoutMenu() {
             {t("名前を付けて保存", "Save as")}
           </button>
         </form>
-        <p>
+        <p
+          id="layout-feedback"
+          aria-live="polite"
+          className={duplicate ? "field-error" : undefined}
+        >
           {duplicate
             ? t("この名前は使用済みです。", "This name is already in use.")
             : t(

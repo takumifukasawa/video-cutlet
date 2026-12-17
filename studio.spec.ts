@@ -283,3 +283,44 @@ test("デザインガイドの配色とカラーピッカー", async ({ page }, 
     "#FFCC66",
   );
 });
+
+test("入力欄のフォーカス・エラー・無効・読み取り専用", async ({
+  page,
+}, testInfo) => {
+  await page.goto("./design.html");
+  const normal = page.getByRole("textbox", { name: "通常" });
+  const disabled = page.getByRole("textbox", { name: "無効" });
+  const readonly = page.getByRole("textbox", { name: "読み取り専用" });
+  const hex = page.getByRole("textbox", { name: "HEX 入力" });
+  const background = async (locator: typeof normal) =>
+    locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+  for (const theme of ["Steel", "Copper"]) {
+    await page.getByRole("button", { name: theme }).click();
+    await expect(disabled).toBeDisabled();
+    await expect(readonly).not.toBeEditable();
+    const initial = await background(normal);
+    const muted = await background(disabled);
+    expect(muted).not.toBe(initial);
+    await disabled.hover();
+    expect(await background(disabled)).toBe(muted);
+    await normal.hover();
+    expect(await background(normal)).not.toBe(initial);
+    await normal.focus();
+    await expect(normal).toHaveCSS("outline-width", "1px");
+    await page.keyboard.press("Tab");
+    await expect(readonly).toBeFocused();
+    await hex.fill("zz");
+    await expect(hex).toHaveAccessibleDescription(/6 桁/);
+    await expect(hex).toHaveCSS("outline-width", "1px");
+    await expect(hex).toHaveCSS("box-shadow", "none");
+    await hex.blur();
+    await expect(hex).not.toHaveCSS("box-shadow", "none");
+    await page.screenshot({
+      path: testInfo.outputPath(theme + "-states.png"),
+      fullPage: true,
+    });
+    await hex.fill("#abcdef");
+    await expect(hex).toHaveAttribute("aria-invalid", "false");
+    await expect(hex).toHaveCSS("box-shadow", "none");
+  }
+});

@@ -23,6 +23,7 @@
   --clip: #384553;
   --audio: #2d333b;
   --wave: #a4b4c6;
+  --error: #ff968f;
   --playhead: #ff7068;
 }
 [data-theme="copper"] {
@@ -37,5 +38,12 @@
   --clip: #664b3d;
   --audio: #3e4045;
   --wave: #a9b6c7;
+  --error: #ff9a91;
   --playhead: #ffc887;
+}
+
+:root,
+[data-theme] {
+  --disabled-ink: color-mix(in srgb, var(--muted) 65%, var(--panel));
+  --disabled-field: color-mix(in srgb, var(--field) 40%, var(--panel));
 }

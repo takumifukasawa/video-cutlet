@@ -34,12 +34,11 @@ body.guide {
 }
 .palette {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
   gap: 8px;
 }
 .palette > div > div {
   height: 56px;
-  border: 1px solid var(--line);
   border-radius: var(--radius-control);
   margin-bottom: 7px;
 }
@@ -54,21 +53,18 @@ body.guide {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
   gap: 0 40px;
 }
-.sample,
-.dimensions,
-.actions {
+.sample {
   background: var(--panel);
-  border: 1px solid var(--line);
   border-radius: var(--radius-control);
 }
-.sample details:last-child {
-  border: 0;
+.palette > div:first-child > div {
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .sample input:not([type]) {
   flex: 1;
 }
 .actions {
-  padding: 12px;
+  padding: 4px 0;
   display: flex;
   gap: var(--space-inline);
   flex-wrap: wrap;
@@ -77,10 +73,10 @@ body.guide {
   display: grid;
   grid-template-columns: 1fr 1.3fr 1fr;
   align-items: center;
-  padding: 9px 12px;
+  padding: 7px 0;
 }
-.dimensions > div + div {
-  border-top: 1px solid var(--line);
+.dimensions > div:nth-child(3n + 1):not(:first-child) {
+  margin-top: 6px;
 }
 .dimensions b {
   text-align: right;
@@ -89,4 +85,23 @@ body.guide {
 }
 .guide .dimensions code {
   margin: 0;
+}
+
+.field-states {
+  display: grid;
+  align-items: start;
+  gap: 10px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.field-states label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+.field-states input:enabled:not([readonly]) {
+  color: var(--ink);
+}
+.field-states .field-error {
+  display: block;
+  margin-top: 4px;
 }

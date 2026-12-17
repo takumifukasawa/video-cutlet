@@ -1,3 +1,4 @@
+import { translate } from "./preferences";
 import { useId, useState, type ComponentProps } from "react";
 
 export function Slider({
@@ -21,9 +22,17 @@ export function Slider({
   );
 }
 
-export function ColorField({ label, value, onChange }: FieldProps<string>) {
+const hexPattern = /^#?[a-f\d]{6}$/i;
+
+export function ColorField({
+  label,
+  value,
+  onChange,
+  disabled,
+}: FieldProps<string>) {
   const id = useId();
   const [draft, setDraft] = useState<string>();
+  const invalid = draft !== undefined && !hexPattern.test(draft);
   const channels = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
   return (
     <>
@@ -32,6 +41,7 @@ export function ColorField({ label, value, onChange }: FieldProps<string>) {
         <button
           type="button"
           className="color-chip"
+          disabled={disabled}
           popoverTarget={id}
           aria-label={label}
           aria-haspopup="dialog"
@@ -54,11 +64,12 @@ export function ColorField({ label, value, onChange }: FieldProps<string>) {
           <input
             value={draft ?? value.toUpperCase()}
             spellCheck={false}
-            aria-invalid={draft !== undefined && !/^#?[a-f\d]{6}$/i.test(draft)}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? id + "-error" : undefined}
             onChange={(e) => {
               const text = e.target.value;
               setDraft(text);
-              if (/^#?[a-f\d]{6}$/i.test(text))
+              if (hexPattern.test(text))
                 onChange("#" + text.replace("#", "").toLowerCase());
             }}
             onBlur={() => setDraft(undefined)}
@@ -67,6 +78,14 @@ export function ColorField({ label, value, onChange }: FieldProps<string>) {
             }}
           />
         </label>
+        {invalid && (
+          <small className="field-error" id={id + "-error"} role="alert">
+            {translate(
+              "6 桁の16進数を入力してください（例 #FFCC66）。",
+              "Enter six hex digits, e.g. #FFCC66.",
+            )}
+          </small>
+        )}
         {channels.map((channel, i) => (
           <label key={i}>
             {"RGB"[i]}
@@ -92,15 +111,22 @@ export function ColorField({ label, value, onChange }: FieldProps<string>) {
 
 type FieldProps<T> = {
   label: string;
+  disabled?: boolean;
   value: T;
   onChange: (value: T) => void;
 };
 
-export function CheckField({ label, value, onChange }: FieldProps<boolean>) {
+export function CheckField({
+  label,
+  value,
+  onChange,
+  disabled,
+}: FieldProps<boolean>) {
   return (
     <label>
       <input
         type="checkbox"
+        disabled={disabled}
         checked={value}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -140,6 +166,7 @@ export function SelectField<T extends string | number>({
   onChange,
   options,
   inlineLabel = true,
+  disabled,
   className,
 }: FieldProps<T> & {
   options: { value: T; label: string | number }[];
@@ -148,6 +175,7 @@ export function SelectField<T extends string | number>({
 }) {
   const select = (
     <select
+      disabled={disabled}
       className={className}
       aria-label={label}
       value={value}

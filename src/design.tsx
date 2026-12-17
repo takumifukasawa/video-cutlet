@@ -15,6 +15,7 @@ const colors = {
   ink: "本文",
   muted: "補足",
   accent: "選択",
+  error: "入力エラー",
   clip: "クリップ",
   playhead: "再生位置",
 };
@@ -30,6 +31,52 @@ const sizes = {
   "button-padding": "ボタンの余白",
   "input-padding": "入力欄の余白",
 };
+function FieldStates() {
+  const [text, setText] = useState("12G");
+  const invalid = !/^#?[a-f\d]{6}$/i.test(text);
+  return (
+    <>
+      <h2>入力欄の状態</h2>
+      <div className="field-states">
+        <label>
+          通常
+          <input defaultValue="動画 1" />
+        </label>
+        <label>
+          読み取り専用
+          <input readOnly value="素材 01" />
+        </label>
+        <div>
+          <label>
+            HEX 入力
+            <input
+              value={text}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? "hex-help" : undefined}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </label>
+          {invalid && (
+            <small id="hex-help" className="field-error">
+              6 桁の16進数で指定（例 #FFCC66）
+            </small>
+          )}
+        </div>
+        <div>
+          <label>
+            無効
+            <input disabled value="動画 1" />
+          </label>
+        </div>
+      </div>
+      <p>
+        通常の欄にマウスを重ねると背景が明るくなり、クリックや Tab
+        でフォーカスすると枠が表示されます。
+      </p>
+    </>
+  );
+}
+
 function Samples() {
   const [name, rename] = useState("動画 1");
   const [fps, setFps] = useState(60);
@@ -125,6 +172,7 @@ function Guide() {
               <Samples key={version} />
             </div>
             <p>見出しで開閉し、文字色から HEX と RGB を編集できます。</p>
+            <FieldStates key={version} />
             <h2>ボタンの状態</h2>
             <div className="actions" inert>
               <button>通常</button>

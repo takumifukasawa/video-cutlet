@@ -26,7 +26,6 @@ main.workspace {
   flex-shrink: 0;
   padding: 0 9px;
   background: var(--raised);
-  border-bottom: 1px solid var(--line);
   font-size: var(--text-body);
   font-weight: 600;
   cursor: grab;

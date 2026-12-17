@@ -27,7 +27,6 @@ header {
   height: var(--header-height);
   background: var(--panel);
   padding: 0 12px;
-  border-bottom: 1px solid var(--line);
 }
 .brand {
   display: inline-flex;
@@ -50,7 +49,7 @@ select {
   font: inherit;
   color: inherit;
   background: var(--raised);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   padding: var(--input-padding);
   min-width: 0;
@@ -72,20 +71,24 @@ button,
   line-height: 1.25;
   padding: var(--button-padding);
 }
-button:hover,
+button:where(:enabled):hover,
 .btn:hover {
   background: var(--line);
 }
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+header button:not(.on):not(:enabled:hover) {
+  background: transparent;
 }
 header button {
   padding: 4px 15px;
 }
-.on {
+.on,
+button.on:hover {
   background: color-mix(in srgb, var(--accent) 14%, var(--panel));
   color: var(--accent);
-  border-color: var(--accent);
 }
 .primary {
   color: var(--base);
@@ -117,9 +120,9 @@ aside {
   border-left: 1px solid var(--line);
   overflow: auto;
 }
-details,
-article {
-  border-bottom: 1px solid var(--line);
+details + details,
+article + article {
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
 }
 summary {
   display: flex;
@@ -188,7 +191,6 @@ small {
   position: relative;
   box-shadow: 0 8px 48px #0008;
   overflow: hidden;
-  outline: 1px solid var(--line);
 }
 canvas {
   width: 100%;
@@ -226,7 +228,7 @@ iframe {
   background: #ec5566;
 }
 kbd {
-  border: 1px solid #ffffff60;
+  opacity: 0.8;
   padding: 1px 4px;
   border-radius: var(--radius-control);
 }
@@ -390,19 +392,55 @@ input::-webkit-outer-spin-button {
 input[type="number"] {
   font-variant-numeric: tabular-nums;
 }
-:is(input, textarea, select):hover {
-  border-color: var(--muted);
-}
 :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
-:is(input, textarea, select):focus,
-select:open {
+
+/* Text-like controls use one inset edge for focus, including invalid fields. */
+:is(
+  input:not([type="range"], [type="radio"], [type="checkbox"]),
+  textarea,
+  select
+) {
+  &:enabled:where(:not([readonly])):hover {
+    background-color: color-mix(in srgb, var(--field), var(--muted) 8%);
+  }
+  &[readonly]:enabled {
+    background: transparent;
+    color: var(--muted);
+    cursor: text;
+  }
+  &:focus,
+  &:open {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+  &:enabled:is(:invalid, [aria-invalid="true"]) {
+    background-color: color-mix(in srgb, var(--field), var(--error) 10%);
+    &:not(:focus) {
+      box-shadow: inset 0 -2px var(--error);
+    }
+    outline-color: var(--error);
+  }
+  &:disabled {
+    background-color: var(--disabled-field);
+    color: var(--disabled-ink);
+  }
+}
+.field-error {
+  color: var(--error);
+  font-size: var(--text-small);
+}
+:is(input, textarea, select):disabled {
+  cursor: not-allowed;
+}
+input:is([type="checkbox"], [type="radio"], [type="range"]):disabled,
+select:disabled::picker-icon {
+  opacity: 0.4;
+}
+input:is([type="checkbox"], [type="radio"]):enabled:hover {
   border-color: var(--accent);
-}
-input[aria-invalid="true"] {
-  border-color: var(--playhead);
 }
 
 select,
@@ -437,8 +475,8 @@ details:not([open]) summary::before {
 .color-picker {
   background: var(--raised);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  border: 0;
+  border-radius: 6px;
   box-shadow: 0 10px 28px #0007;
   padding: 4px;
   margin-block: 4px;
@@ -528,7 +566,7 @@ input[type="range"]::-webkit-slider-thumb {
   background: var(--accent);
   box-shadow: 0 1px 4px #0007;
 }
-input[type="range"]:hover::-webkit-slider-thumb {
+input[type="range"]:enabled:hover::-webkit-slider-thumb {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
@@ -594,7 +632,6 @@ header button[aria-label]::after,
   font: var(--text-small) system-ui;
   background: var(--raised);
   color: var(--ink);
-  border: 1px solid var(--line);
   border-radius: 5px;
   box-shadow: 0 4px 10px #0005;
   padding: 3px 8px;
