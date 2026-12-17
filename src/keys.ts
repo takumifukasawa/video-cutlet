@@ -51,7 +51,11 @@ export function duplicate(remove = false) {
   });
 }
 export function keys(e: KeyboardEvent) {
-  if (e.isComposing || e.altKey || document.querySelector("dialog[open]"))
+  if (
+    e.isComposing ||
+    e.altKey ||
+    document.querySelector("dialog[open], .color-picker:popover-open")
+  )
     return;
   const key = e.key.toLowerCase(),
     mod = e.metaKey || e.ctrlKey;
@@ -70,13 +74,9 @@ export function keys(e: KeyboardEvent) {
     return;
   }
   const el = e.target as HTMLElement;
-  if (
-    el.closest?.(
-      "textarea,input:not([type=range],[type=checkbox]),[contenteditable=true]",
-    ) ||
-    e.altKey
-  )
+  if (el.closest?.("textarea,input,select,[contenteditable=true]") || e.altKey)
     return;
+  if (key === " " && el.closest?.("button,summary")) return;
   const dir = key === "arrowleft" ? -1 : key === "arrowright" ? 1 : 0;
   if (!db.edit && !mod && !e.shiftKey && key === "r") {
     if (!e.repeat) void toggle();

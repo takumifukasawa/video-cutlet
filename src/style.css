@@ -118,9 +118,8 @@ summary {
   padding: 14px 16px;
   font-weight: 650;
 }
-summary::marker {
-  color: var(--muted);
-  font-size: 10px;
+summary {
+  list-style: none;
 }
 section,
 article {
@@ -140,21 +139,11 @@ label {
 }
 label select,
 input[type="number"],
-input[type="color"] {
+.color-chip {
   margin-left: auto;
 }
 input[type="number"] {
   width: 85px;
-}
-input[type="color"] {
-  width: 40px;
-  height: 26px;
-  padding: 1px;
-}
-input[type="range"] {
-  padding: 0;
-  flex: 1;
-  height: 5px;
 }
 output {
   font-variant-numeric: tabular-nums;
@@ -343,4 +332,268 @@ footer {
   left: -5px;
   border: 6px solid transparent;
   border-top: 10px solid var(--playhead);
+}
+
+/* Studio controls */
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: var(--base);
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 45%, var(--base));
+  border: 3px solid var(--base);
+  border-radius: 12px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--accent);
+}
+::selection {
+  background: var(--accent);
+  color: var(--base);
+}
+input,
+textarea,
+button {
+  appearance: none;
+  caret-color: var(--accent);
+}
+textarea {
+  resize: none;
+  field-sizing: content;
+  max-height: 14em;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+input::-webkit-inner-spin-button,
+input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+:is(input, textarea, select):hover {
+  border-color: var(--muted);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:is(input, textarea, select):focus,
+select:open {
+  border-color: var(--accent);
+}
+input[aria-invalid="true"] {
+  border-color: var(--playhead);
+}
+
+select,
+::picker(select) {
+  appearance: base-select;
+}
+select {
+  align-items: center;
+  gap: 12px;
+}
+select::picker-icon,
+summary::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  margin-inline: 4px;
+  flex: none;
+}
+select:open::picker-icon {
+  transform: translateY(2px) rotate(225deg);
+  border-color: var(--accent);
+}
+summary::before {
+  margin-right: 10px;
+}
+details:not([open]) summary::before {
+  transform: rotate(-45deg);
+}
+::picker(select),
+.color-picker {
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 10px 28px #0007;
+  padding: 4px;
+  margin-block: 4px;
+}
+::picker(select) {
+  max-height: min(50vh, 320px);
+  overscroll-behavior: contain;
+}
+option {
+  padding: 7px 10px;
+  border-radius: 5px;
+  gap: 9px;
+  cursor: pointer;
+}
+option::checkmark {
+  content: "";
+  width: 10px;
+}
+option:checked::checkmark {
+  content: "✓";
+}
+option:checked {
+  color: var(--accent);
+  background: var(--clip);
+}
+option:hover,
+option:focus-visible {
+  background: var(--line);
+  outline: none;
+}
+
+input:is([type="checkbox"], [type="radio"]) {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 4px;
+  border-color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input:is([type="checkbox"], [type="radio"]):checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid var(--base);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+input[type="radio"]:checked::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--base);
+  border-radius: 50%;
+}
+
+input[type="range"] {
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  height: 20px;
+  border: 0;
+  background: linear-gradient(var(--accent), var(--accent)) left center
+    no-repeat;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--muted) 25%, transparent);
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 4px #0007;
+}
+input[type="range"]:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+button.color-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 12px monospace;
+  padding: 4px 6px;
+}
+div > label .color-chip span {
+  display: none;
+}
+.color-chip i,
+.color-picker i {
+  width: 24px;
+  height: 16px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #ffffff30;
+}
+.color-picker:popover-open {
+  display: grid;
+  gap: 10px;
+  width: 232px;
+  padding: 14px;
+  margin: 6px 0;
+  position-area: bottom span-left;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  font: 12px monospace;
+}
+.color-picker output {
+  min-width: 3ch;
+}
+.color-picker i {
+  flex: none;
+  width: 32px;
+  height: 28px;
+}
+
+header button[aria-label],
+.pane-title {
+  position: relative;
+}
+header button[aria-label]::after,
+.pane-title::after {
+  content: attr(aria-label);
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+  font: 12px system-ui;
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  box-shadow: 0 4px 10px #0005;
+  padding: 5px 9px;
+}
+.pane-title::after {
+  content: attr(aria-description);
+  left: 8px;
+  transform: none;
+}
+header button[aria-label]:is(:hover, :focus-visible)::after,
+.pane-title:hover:not(:active)::after {
+  opacity: 1;
+  transition: opacity 0.12s 0.45s;
 }

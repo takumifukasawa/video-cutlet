@@ -1,3 +1,4 @@
+import { Slider } from "./Inputs";
 import { translate } from "./preferences";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
@@ -376,8 +377,7 @@ export function Tracks() {
         <output>
           {ui.time.toFixed(2)} / {d.toFixed(2)} s
         </output>
-        <input
-          type="range"
+        <Slider
           min={0}
           max={d}
           step=".001"
@@ -396,8 +396,7 @@ export function Tracks() {
         <span className="grow" />
         <label>
           {translate("倍率", "Zoom")}
-          <input
-            type="range"
+          <Slider
             min={10}
             max={300}
             value={z}

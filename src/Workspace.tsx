@@ -284,7 +284,7 @@ export function Workspace({
                   className="pane-title"
                   tabIndex={-1}
                   onPointerDown={(e) => begin(e, { from: id })}
-                  title={t("ドラッグで移動", "Drag to move")}
+                  aria-description={t("ドラッグで移動", "Drag to move")}
                 >
                   {titles[id]}
                 </div>

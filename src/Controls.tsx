@@ -1,3 +1,4 @@
+import { Slider, ColorField } from "./Inputs";
 import { translate } from "./preferences";
 import { useState, type ReactNode } from "react";
 import { change, notice, uid } from "./model";
@@ -79,8 +80,7 @@ export function field<T extends object>(o: T) {
       return (
         <label>
           {label}
-          <input
-            type="range"
+          <Slider
             {...{ min, max, step }}
             value={v}
             onChange={(e) => set(k, +e.target.value)}
@@ -103,14 +103,11 @@ export function field<T extends object>(o: T) {
     },
     color(k: keyof T, label: string) {
       return (
-        <label>
-          {label}
-          <input
-            type="color"
-            value={String(o[k])}
-            onChange={(e) => set(k, e.target.value)}
-          />
-        </label>
+        <ColorField
+          label={label}
+          value={String(o[k])}
+          onChange={(v) => set(k, v)}
+        />
       );
     },
     select(

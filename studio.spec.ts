@@ -189,3 +189,34 @@ test("パネルの移動、サイズ、保存、名前入力と履歴", async ({
   await expect.poll(async () => (await position("tracks")).x).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test("独自の選択メニューと色入力", async ({ page }, testInfo) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "録画", exact: true }).click();
+  const fps = page.getByRole("combobox", { name: "fps" });
+  await expect(fps).toHaveCSS("appearance", "base-select");
+  await fps.click();
+  await expect(page.locator("select:open")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("select.png") });
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(fps).toHaveValue("30");
+  await fps.selectOption("60");
+  const color = page.getByRole("button", { name: "背景色" });
+  await color.click();
+  const picker = page.getByRole("dialog", { name: "背景色" });
+  await expect(picker).toBeInViewport();
+  const hex = picker.getByLabel("HEX");
+  const before = await hex.inputValue();
+  await hex.fill("123456");
+  await expect(color).toHaveText("#123456");
+  await picker.getByRole("slider").first().press("ArrowRight");
+  await expect(color).toHaveText("#133456");
+  await page.screenshot({ path: testInfo.outputPath("colors.png") });
+  await hex.fill("xyz");
+  await expect(hex).toHaveAttribute("aria-invalid", "true");
+  await expect(color).toHaveText("#133456");
+  await hex.fill(before);
+  await page.keyboard.press("Escape");
+  await expect(picker).toBeHidden();
+});

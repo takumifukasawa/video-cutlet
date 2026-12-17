@@ -1,3 +1,4 @@
+import { Slider, ColorField } from "./Inputs";
 import { Workspace, LayoutMenu } from "./Workspace";
 import { endGroup } from "./history";
 import { translate } from "./preferences";
@@ -47,10 +48,19 @@ function GameSettings({ params }: { params: Param[] }) {
     <Panel title={translate("ゲームの設定", "Game settings")}>
       {params.map((p) => {
         const v = db.settings.gameParams[p.key] ?? p.value;
+        const label = gameLabel(p.label) + (p.reload ? " ↻" : "");
+        if (p.type === "color")
+          return (
+            <ColorField
+              key={p.key}
+              label={label}
+              value={String(v)}
+              onChange={(color) => setParam(p, color)}
+            />
+          );
         return (
           <label key={p.key}>
-            {gameLabel(p.label)}
-            {p.reload ? " ↻" : ""}
+            {label}
             {p.type === "select" ? (
               <select
                 value={String(v)}
@@ -68,16 +78,9 @@ function GameSettings({ params }: { params: Param[] }) {
                 checked={!!v}
                 onChange={(e) => setParam(p, e.target.checked)}
               />
-            ) : p.type === "color" ? (
-              <input
-                type="color"
-                value={String(v)}
-                onChange={(e) => setParam(p, e.target.value)}
-              />
             ) : (
               <>
-                <input
-                  type="range"
+                <Slider
                   min={p.min}
                   max={p.max}
                   step={p.step}
@@ -192,14 +195,14 @@ function App() {
           {ui.busy || ui.msg}
         </span>
         <button
-          title={translate("元に戻す", "Undo")}
+          aria-label={translate("元に戻す", "Undo")}
           disabled={busy || !canUndo(false)}
           onClick={() => undo(false)}
         >
           ↶
         </button>
         <button
-          title={translate("やり直す", "Redo")}
+          aria-label={translate("やり直す", "Redo")}
           disabled={busy || !canUndo(true)}
           onClick={() => undo(true)}
         >

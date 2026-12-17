@@ -12,6 +12,7 @@ Chrome 向けの録画・編集・MP4 書き出しをローカルで検証した
 |---|---|---|
 | main の変更 | アプリと harness の導入ファイルを Git で管理。録画素材や比較画像はローカルにのみ保存 | `git status --short -uall` と `git log --oneline -10` |
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
+| 入力 UI | Steel と Copper に合わせて入力部品・候補一覧・スクロールバーを変更。色指定は RGB と HEX に対応 | [決定 0004](decisions/0004-controls.md) と `studio.spec.ts` |
 | agent-harness | ローカルに導入済み。Git hook は有効。Codex の deny hook は未信頼 | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
 | 音声と起動 | 効果音の間隔に乱れあり。macOS の起動用アプリは作成済みで Finder からの動作は未確認 | [検証課題](tech-debt.md) |
 
