@@ -1,0 +1,40 @@
+:root {
+  --header-height: 44px;
+  --pane-height: 26px;
+  --text-body: 12px;
+  --text-small: 11px;
+  --space-inline: 5px;
+  --space-row: 6px;
+  --radius-control: 4px;
+  --button-padding: 3px 10px;
+  --input-padding: 3px 7px;
+}
+:root,
+[data-theme="steel"] {
+  --base: #0e0f10;
+  --panel: #1b1d20;
+  --raised: #26292d;
+  --field: #121316;
+  --line: #393e44;
+  --ink: #eaedf1;
+  --muted: #aab1ba;
+  --accent: #b3cce6;
+  --clip: #384553;
+  --audio: #2d333b;
+  --wave: #a4b4c6;
+  --playhead: #ff7068;
+}
+[data-theme="copper"] {
+  --base: #141211;
+  --panel: #252220;
+  --raised: #312c29;
+  --field: #1b1817;
+  --line: #47413d;
+  --ink: #f0ece9;
+  --muted: #bdb4af;
+  --accent: #e89d74;
+  --clip: #664b3d;
+  --audio: #3e4045;
+  --wave: #a9b6c7;
+  --playhead: #ffc887;
+}

@@ -1,3 +1,4 @@
+import { SelectField } from "./Inputs";
 import {
   useLayoutEffect,
   useRef,
@@ -76,19 +77,17 @@ export function LayoutMenu() {
           )}
         </p>
         <div className="layout-row">
-          <select
+          <SelectField
+            inlineLabel={false}
             className="grow"
-            aria-label={t("保存済みの配置", "Saved layouts")}
+            label={t("保存済みの配置", "Saved layouts")}
             value={layout.selected}
-            onChange={(e) => load(e.target.value)}
-          >
-            <option value="">{t("標準", "Default")}</option>
-            {layout.saved.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            onChange={load}
+            options={[
+              { value: "", label: t("標準", "Default") },
+              ...layout.saved.map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
           <button disabled={!modified} onClick={() => load(layout.selected)}>
             {t("配置を戻す", "Reset")}
           </button>

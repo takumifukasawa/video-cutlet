@@ -1,8 +1,9 @@
-import { Slider, ColorField } from "./Inputs";
-import { Workspace, LayoutMenu } from "./Workspace";
+import "./theme.css";
+import { RangeField, ColorField, CheckField, SelectField } from "./Inputs";
+import { Workspace } from "./Workspace";
 import { endGroup } from "./history";
 import { translate } from "./preferences";
-import { PreferencesDialog } from "./PreferencesDialog";
+import { StudioHeader } from "./StudioHeader";
 import { useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/m-plus-1/700.css";
@@ -10,18 +11,15 @@ import "@fontsource/m-plus-1/900.css";
 import "./style.css";
 import {
   active,
-  canUndo,
   change,
   config,
   db,
-  persist,
   render,
   sizes,
   snapshot,
   subscribe,
   total,
   ui,
-  undo,
 } from "./model";
 import { Editor, Library, Tracks } from "./Editor";
 import { field, Panel } from "./Controls";
@@ -49,49 +47,52 @@ function GameSettings({ params }: { params: Param[] }) {
       {params.map((p) => {
         const v = db.settings.gameParams[p.key] ?? p.value;
         const label = gameLabel(p.label) + (p.reload ? " ↻" : "");
-        if (p.type === "color")
-          return (
-            <ColorField
-              key={p.key}
-              label={label}
-              value={String(v)}
-              onChange={(color) => setParam(p, color)}
-            />
-          );
-        return (
-          <label key={p.key}>
-            {label}
-            {p.type === "select" ? (
-              <select
+        const onChange = (value: Param["value"]) => setParam(p, value);
+        switch (p.type) {
+          case "color":
+            return (
+              <ColorField
+                key={p.key}
+                label={label}
                 value={String(v)}
-                onChange={(e) => setParam(p, e.target.value)}
-              >
-                {p.options.map(([k, l]) => (
-                  <option key={k} value={k}>
-                    {gameLabel(l)}
-                  </option>
-                ))}
-              </select>
-            ) : p.type === "bool" ? (
-              <input
-                type="checkbox"
-                checked={!!v}
-                onChange={(e) => setParam(p, e.target.checked)}
+                onChange={onChange}
               />
-            ) : (
-              <>
-                <Slider
-                  min={p.min}
-                  max={p.max}
-                  step={p.step}
-                  value={Number(v)}
-                  onChange={(e) => setParam(p, +e.target.value)}
-                />
-                {v}
-              </>
-            )}
-          </label>
-        );
+            );
+          case "select":
+            return (
+              <SelectField
+                key={p.key}
+                label={label}
+                value={String(v)}
+                options={p.options.map(([value, name]) => ({
+                  value,
+                  label: gameLabel(name),
+                }))}
+                onChange={onChange}
+              />
+            );
+          case "bool":
+            return (
+              <CheckField
+                key={p.key}
+                label={label}
+                value={!!v}
+                onChange={onChange}
+              />
+            );
+          case "number":
+            return (
+              <RangeField
+                key={p.key}
+                label={label}
+                value={Number(v)}
+                min={p.min}
+                max={p.max}
+                step={p.step}
+                onChange={onChange}
+              />
+            );
+        }
       })}
       <button
         onClick={() =>
@@ -165,52 +166,9 @@ function App() {
   useSyncExternalStore(subscribe, snapshot);
   const [params, setParams] = useState<Param[]>([]),
     [info, setInfo] = useState("");
-  function tab(edit: boolean) {
-    db.edit = edit;
-    ui.placing = false;
-    ui.playing = false;
-    void persist();
-  }
-  const busy = !!ui.busy;
   return (
     <>
-      <header>
-        <strong>
-          <em>◩</em> Video Cutlet
-        </strong>
-        {[translate("録画", "Record"), translate("編集", "Edit")].map(
-          (l, i) => (
-            <button
-              key={l}
-              className={db.edit === !!i ? "on" : ""}
-              disabled={busy}
-              onClick={() => tab(!!i)}
-            >
-              {l}
-              {i ? "　" + db.takes.length : ""}
-            </button>
-          ),
-        )}
-        <span className="grow" role="status">
-          {ui.busy || ui.msg}
-        </span>
-        <button
-          aria-label={translate("元に戻す", "Undo")}
-          disabled={busy || !canUndo(false)}
-          onClick={() => undo(false)}
-        >
-          ↶
-        </button>
-        <button
-          aria-label={translate("やり直す", "Redo")}
-          disabled={busy || !canUndo(true)}
-          onClick={() => undo(true)}
-        >
-          ↷
-        </button>
-        <LayoutMenu />
-        <PreferencesDialog />
-      </header>
+      <StudioHeader />
       <Workspace
         inspector={
           db.edit ? <Editor /> : <Settings params={params} info={info} />
@@ -235,7 +193,7 @@ function App() {
                   fps
                 </small>
                 <button className="record" onClick={toggle}>
-                  {busy
+                  {ui.busy
                     ? translate("■ 停止", "■ Stop")
                     : translate("● 録画", "● Record")}
                   　<kbd>R</kbd>

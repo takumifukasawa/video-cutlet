@@ -4,7 +4,7 @@
 :root {
   color-scheme: dark;
   font:
-    13px system-ui,
+    var(--text-body)/1.35 system-ui,
     sans-serif;
   color: var(--ink);
   background: var(--base);
@@ -21,24 +21,26 @@ footer > div:not(.scroll),
 .bar {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-inline);
 }
 header {
-  height: 58px;
+  height: var(--header-height);
   background: var(--panel);
-  padding: 0 20px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--line);
 }
-strong {
-  font-size: 17px;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-inline);
+  flex: none;
+  line-height: 1;
+  font-size: 14px;
   letter-spacing: -0.5px;
-  margin-right: 32px;
+  margin-right: 18px;
 }
-em {
+.brand svg {
   color: var(--accent);
-  font-style: normal;
-  font-size: 22px;
-  vertical-align: middle;
 }
 button,
 .btn,
@@ -49,8 +51,8 @@ select {
   color: inherit;
   background: var(--raised);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: var(--radius-control);
+  padding: var(--input-padding);
   min-width: 0;
 }
 input,
@@ -65,6 +67,11 @@ select,
 input[type="range"] {
   cursor: pointer;
 }
+button,
+.btn {
+  line-height: 1.25;
+  padding: var(--button-padding);
+}
 button:hover,
 .btn:hover {
   background: var(--line);
@@ -73,7 +80,7 @@ button:disabled {
   opacity: 0.5;
 }
 header button {
-  padding: 7px 18px;
+  padding: 4px 15px;
 }
 .on {
   background: color-mix(in srgb, var(--accent) 14%, var(--panel));
@@ -95,13 +102,13 @@ header button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-header span {
+header [role="status"] {
   color: var(--accent);
   padding-left: 12px;
 }
 main {
   display: flex;
-  height: calc(100vh - 58px);
+  height: calc(100vh - var(--header-height));
 }
 aside {
   height: 100%;
@@ -115,26 +122,25 @@ article {
   border-bottom: 1px solid var(--line);
 }
 summary {
-  padding: 14px 16px;
+  padding: 8px 11px;
+  list-style: none;
   font-weight: 650;
 }
-summary {
-  list-style: none;
-}
+
 section,
 article {
-  padding: 0 16px 16px;
+  padding: 0 11px 10px;
   display: grid;
-  gap: 10px;
+  gap: var(--space-row);
   grid-template-columns: minmax(0, 1fr);
 }
 section > div button,
 section > div .btn {
-  padding: 6px;
-  font-size: 12px;
+  padding: 3px 8px;
+  font-size: var(--text-small);
 }
 label {
-  gap: 10px;
+  gap: var(--space-row);
   color: var(--ink);
 }
 label select,
@@ -153,7 +159,7 @@ output {
 }
 small,
 p {
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 a,
@@ -210,7 +216,7 @@ iframe {
 }
 .record {
   border-radius: 24px;
-  padding: 10px 30px;
+  padding: 8px 32px;
   font-weight: bold;
 }
 .record:hover {
@@ -219,7 +225,7 @@ iframe {
 kbd {
   border: 1px solid #ffffff60;
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 .library {
   width: 220px;
@@ -227,20 +233,20 @@ kbd {
 }
 h3,
 .library p {
-  margin: 16px;
+  margin: 10px;
 }
 article {
-  padding: 12px;
+  padding: 8px;
 }
 article img {
   width: 100%;
-  height: 110px;
+  height: 92px;
   object-fit: contain;
   background: var(--base);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 article button {
-  font-size: 11px;
+  font-size: var(--text-small);
 }
 .empty {
   position: absolute;
@@ -251,9 +257,9 @@ article button {
 footer {
   background: var(--panel);
   border-top: 1px solid var(--line);
-  padding: 12px;
+  padding: 8px;
   display: grid;
-  gap: 10px;
+  gap: var(--space-row);
   grid-template-columns: minmax(0, 1fr);
 }
 .scroll {
@@ -267,7 +273,7 @@ footer {
   cursor: crosshair;
 }
 .ruler {
-  height: 23px;
+  height: 20px;
 }
 .ruler small {
   position: absolute;
@@ -276,7 +282,7 @@ footer {
 }
 .clips {
   display: flex;
-  height: 58px;
+  height: 46px;
   background: var(--field);
 }
 .clip {
@@ -284,19 +290,19 @@ footer {
   align-items: center;
   background: var(--clip);
   border: 2px solid var(--clip);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   overflow: hidden;
   position: relative;
   white-space: nowrap;
   cursor: grab;
-  font-size: 11px;
-  gap: 6px;
+  font-size: var(--text-small);
+  gap: var(--space-row);
 }
 .clip.chosen {
   border-color: var(--accent);
 }
 .clip img {
-  height: 52px;
+  height: 100%;
   pointer-events: none;
 }
 .clip i {
@@ -416,12 +422,15 @@ summary::before {
   margin-inline: 4px;
   flex: none;
 }
+select::picker-icon {
+  margin-inline-start: auto;
+}
 select:open::picker-icon {
   transform: translateY(2px) rotate(225deg);
   border-color: var(--accent);
 }
 summary::before {
-  margin-right: 10px;
+  margin-right: 7px;
 }
 details:not([open]) summary::before {
   transform: rotate(-45deg);
@@ -441,7 +450,7 @@ details:not([open]) summary::before {
   overscroll-behavior: contain;
 }
 option {
-  padding: 7px 10px;
+  padding: 4px 8px;
   border-radius: 5px;
   gap: 9px;
   cursor: pointer;
@@ -464,12 +473,12 @@ option:focus-visible {
 }
 
 input:is([type="checkbox"], [type="radio"]) {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   flex: none;
   margin: 0;
   padding: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   border-color: var(--muted);
   cursor: pointer;
   display: grid;
@@ -509,14 +518,14 @@ input[type="range"] {
 }
 input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--muted) 25%, transparent);
 }
 input[type="range"]::-webkit-slider-thumb {
   appearance: none;
-  width: 13px;
-  height: 13px;
-  margin-top: -4.5px;
+  width: 11px;
+  height: 11px;
+  margin-top: -3.5px;
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 1px 4px #0007;
@@ -528,32 +537,32 @@ input[type="range"]:hover::-webkit-slider-thumb {
 button.color-chip {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font: 12px monospace;
-  padding: 4px 6px;
+  gap: var(--space-inline);
+  font: var(--text-small) monospace;
+  padding: 3px 6px;
 }
 div > label .color-chip span {
   display: none;
 }
 .color-chip i,
 .color-picker i {
-  width: 24px;
-  height: 16px;
+  width: 22px;
+  height: 14px;
   border-radius: 3px;
   box-shadow: inset 0 0 0 1px #ffffff30;
 }
 .color-picker:popover-open {
   display: grid;
-  gap: 10px;
+  gap: var(--space-row);
   width: 232px;
-  padding: 14px;
+  padding: 10px;
   margin: 6px 0;
   position-area: bottom span-left;
   position-try-fallbacks:
     flip-block,
     flip-inline,
     flip-block flip-inline;
-  font: 12px monospace;
+  font: var(--text-body) monospace;
 }
 .color-picker output {
   min-width: 3ch;
@@ -579,13 +588,13 @@ header button[aria-label]::after,
   pointer-events: none;
   opacity: 0;
   white-space: nowrap;
-  font: 12px system-ui;
+  font: var(--text-small) system-ui;
   background: var(--raised);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 5px;
   box-shadow: 0 4px 10px #0005;
-  padding: 5px 9px;
+  padding: 3px 8px;
 }
 .pane-title::after {
   content: attr(aria-description);

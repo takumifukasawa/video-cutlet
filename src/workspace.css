@@ -21,13 +21,13 @@ main.workspace {
 .pane-title {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 33px;
+  gap: var(--space-inline);
+  height: var(--pane-height);
   flex-shrink: 0;
-  padding: 0 13px;
+  padding: 0 9px;
   background: var(--raised);
   border-bottom: 1px solid var(--line);
-  font-size: 12px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: grab;
   touch-action: none;
@@ -60,10 +60,10 @@ main.workspace {
   pointer-events: none;
 }
 .pane .bar {
-  padding: 10px 12px;
+  padding: 6px 10px;
 }
 .pane .record {
-  padding: 8px 16px;
+  padding: 5px 15px;
 }
 .pane footer {
   flex: 1;
@@ -71,8 +71,8 @@ main.workspace {
   grid-template-rows: auto auto minmax(0, 1fr);
   overflow: auto;
   border-top: none;
-  padding: 9px;
-  gap: 7px;
+  padding: 6px 8px;
+  gap: var(--space-inline);
 }
 .pane .scroll {
   min-height: 0;
@@ -126,7 +126,7 @@ main.workspace {
 }
 .dock-hint b {
   padding: 7px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--base);
   color: var(--accent);
 }
@@ -137,13 +137,13 @@ main.workspace {
   gap: 8px;
 }
 .layout-row {
-  margin-top: 12px;
+  margin-top: 8px;
 }
 .layout-menu select {
   width: 150px;
 }
 header .layout-trigger,
 header .preferences-trigger {
-  padding: 7px 11px;
+  padding: 4px 11px;
   margin: 0;
 }

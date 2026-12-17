@@ -21,15 +21,7 @@ export function Slider({
   );
 }
 
-export function ColorField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (color: string) => void;
-}) {
+export function ColorField({ label, value, onChange }: FieldProps<string>) {
   const id = useId();
   const [draft, setDraft] = useState<string>();
   const channels = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
@@ -95,5 +87,85 @@ export function ColorField({
         ))}
       </span>
     </>
+  );
+}
+
+type FieldProps<T> = {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+};
+
+export function CheckField({ label, value, onChange }: FieldProps<boolean>) {
+  return (
+    <label>
+      <input
+        type="checkbox"
+        checked={value}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      {label}
+    </label>
+  );
+}
+
+export function RangeField({
+  label,
+  value,
+  onChange,
+  display = value,
+  ...bounds
+}: FieldProps<number> & {
+  min: number;
+  max: number;
+  step: number;
+  display?: string | number;
+}) {
+  return (
+    <label>
+      {label}
+      <Slider
+        {...bounds}
+        value={value}
+        onChange={(e) => onChange(e.target.valueAsNumber)}
+      />
+      <output>{display}</output>
+    </label>
+  );
+}
+
+export function SelectField<T extends string | number>({
+  label,
+  value,
+  onChange,
+  options,
+  inlineLabel = true,
+  className,
+}: FieldProps<T> & {
+  options: { value: T; label: string | number }[];
+  inlineLabel?: boolean;
+  className?: string;
+}) {
+  const select = (
+    <select
+      className={className}
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(options[e.target.selectedIndex].value)}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+  return inlineLabel ? (
+    <label>
+      {label}
+      {select}
+    </label>
+  ) : (
+    select
   );
 }

@@ -1,4 +1,4 @@
-import { Slider, ColorField } from "./Inputs";
+import { RangeField, ColorField, CheckField, SelectField } from "./Inputs";
 import { translate } from "./preferences";
 import { useState, type ReactNode } from "react";
 import { change, notice, uid } from "./model";
@@ -76,29 +76,18 @@ export function field<T extends object>(o: T) {
       step = 0.01,
       percent = true,
     ) {
-      const v = Number(o[k]);
+      const value = Number(o[k]);
       return (
-        <label>
-          {label}
-          <Slider
-            {...{ min, max, step }}
-            value={v}
-            onChange={(e) => set(k, +e.target.value)}
-          />
-          <output>{percent ? Math.round(v * 100) + "%" : v}</output>
-        </label>
+        <RangeField
+          {...{ label, min, max, step, value }}
+          display={percent ? Math.round(value * 100) + "%" : value}
+          onChange={(v) => set(k, v)}
+        />
       );
     },
     check(k: keyof T, label: string) {
       return (
-        <label>
-          <input
-            type="checkbox"
-            checked={!!o[k]}
-            onChange={(e) => set(k, e.target.checked)}
-          />
-          {label}
-        </label>
+        <CheckField label={label} value={!!o[k]} onChange={(v) => set(k, v)} />
       );
     },
     color(k: keyof T, label: string) {
@@ -117,19 +106,12 @@ export function field<T extends object>(o: T) {
       names = options,
     ) {
       return (
-        <label>
-          {label}
-          <select
-            value={String(o[k])}
-            onChange={(e) => set(k, options[e.target.selectedIndex])}
-          >
-            {options.map((v, i) => (
-              <option value={v} key={v}>
-                {names[i]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label={label}
+          value={String(o[k])}
+          options={options.map((value, i) => ({ value, label: names[i] }))}
+          onChange={(v) => set(k, v)}
+        />
       );
     },
     text(k: keyof T, placeholder: string) {

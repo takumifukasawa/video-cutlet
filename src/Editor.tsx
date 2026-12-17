@@ -1,4 +1,4 @@
-import { Slider } from "./Inputs";
+import { Slider, SelectField } from "./Inputs";
 import { translate } from "./preferences";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
@@ -101,13 +101,13 @@ function Lines() {
   }
   return (
     <Panel title={translate("タイムライン", "Timeline")}>
-      <select value={db.index} onChange={(e) => select(+e.target.value)}>
-        {db.lines.map((l, n) => (
-          <option key={l.id} value={n}>
-            {l.name}
-          </option>
-        ))}
-      </select>
+      <SelectField
+        inlineLabel={false}
+        label={translate("タイムライン", "Timeline")}
+        value={db.index}
+        onChange={select}
+        options={db.lines.map((line, value) => ({ value, label: line.name }))}
+      />
       <input
         aria-label={translate("動画名", "Video name")}
         value={active().name}
