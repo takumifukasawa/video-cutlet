@@ -122,6 +122,9 @@ article {
   border-bottom: 1px solid var(--line);
 }
 summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 8px 11px;
   list-style: none;
   font-weight: 650;
@@ -136,7 +139,7 @@ article {
 }
 section > div button,
 section > div .btn {
-  padding: 3px 8px;
+  padding-inline: 8px;
   font-size: var(--text-small);
 }
 label {
@@ -413,27 +416,22 @@ select {
 select::picker-icon,
 summary::before {
   content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border: solid var(--muted);
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-2px) rotate(45deg);
-  margin-inline: 4px;
+  width: var(--chevron-size);
+  height: var(--chevron-size);
   flex: none;
+  background: var(--muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center/contain no-repeat;
 }
 select::picker-icon {
   margin-inline-start: auto;
 }
 select:open::picker-icon {
-  transform: translateY(2px) rotate(225deg);
-  border-color: var(--accent);
-}
-summary::before {
-  margin-right: 7px;
+  transform: rotate(180deg);
+  background: var(--accent);
 }
 details:not([open]) summary::before {
-  transform: rotate(-45deg);
+  transform: rotate(-90deg);
 }
 ::picker(select),
 .color-picker {

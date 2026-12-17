@@ -5,8 +5,9 @@
   --text-small: 11px;
   --space-inline: 5px;
   --space-row: 6px;
+  --chevron-size: 9px;
   --radius-control: 4px;
-  --button-padding: 3px 10px;
+  --button-padding: 3.5px 10px 2.5px;
   --input-padding: 3px 7px;
 }
 :root,

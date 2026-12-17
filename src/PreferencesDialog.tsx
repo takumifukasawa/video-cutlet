@@ -70,6 +70,7 @@ export function PreferencesDialog() {
         className="preferences"
         ref={dialog}
         aria-labelledby="prefs-heading"
+        closedby="any"
         onCancel={(e) => {
           e.preventDefault();
           cancel();
