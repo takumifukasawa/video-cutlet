@@ -115,15 +115,13 @@ function Settings({ params, info }: { params: Param[]; info: string }) {
       <Panel title={translate("ゲーム", "Game")}>
         {config.stage && (
           <div>
-            {translate("ステージ", "Stage")}
             <button onClick={() => stage(-1)}>◀</button>
-            <input
-              type="number"
+            <RangeField
+              label={translate("ステージ", "Stage")}
               min={1}
+              step={1}
               value={s.stage}
-              onChange={(e) =>
-                change(() => (s.stage = Math.max(1, +e.target.value)), "stage")
-              }
+              onChange={(n) => change(() => (s.stage = n), "stage")}
             />
             <button onClick={() => stage(1)}>▶</button>
           </div>

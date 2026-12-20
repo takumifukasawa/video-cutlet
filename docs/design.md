@@ -16,7 +16,7 @@ PC の Chrome で映像を見ながら編集する人に向けた画面。DaVinc
 
 ### 音声の比較方法
 
-`npm run studio` で起動し、[デザインガイド](http://127.0.0.1:4173/__studio/design.html) →「音声の操作を比較」を開く。Video Cutlet は RangeField と CheckField、試作は vernia-ui の NumberField と Switch を使う。どちらから変更しても両方の表示に反映される。「初期値に戻す」で音量 75%、効果音ありに戻る。実際の音声や編集履歴は変わらない。
+`npm run studio` で起動し、[デザインガイド](http://127.0.0.1:4173/__studio/design.html) →「音声の操作を比較」を開く。「変更前」はスライダーとチェックボックス、「現行」はスタジオと同じ RangeField と CheckField を使う。どちらから変更しても両方の表示に反映される。「初期値に戻す」で音量 75%、効果音ありに戻る。実際の音声や編集履歴は変わらない。
 
 | 条件 | 確認すること |
 |---|---|
@@ -27,7 +27,13 @@ PC の Chrome で映像を見ながら編集する人に向けた画面。DaVinc
 | 無効・フォーカス・エラー | 無効なら値を変えられず、フォーカスは見える。入力エラーは理由を読み上げられるようにする |
 | スタジオへ採用する時 | 録画・編集で再生キーとの競合を確認する。ドラッグ 1 回を undo 1 回で戻せるようにする |
 
-試作の色と寸法は [theme.css](../src/theme.css) から読み、AudioComparison で createTheme と themeToCssVars に渡す。npm の更新時は [採用理由](decisions/0005-design-comparison.md) と操作テストを確認する。
+録画・編集とガイドの色と寸法は [theme.css](../src/theme.css) から読み、[inputTheme.ts](../src/inputTheme.ts) の syncInputTheme で createTheme と themeToCssVars に渡す。npm の更新時は [採用理由](decisions/0006-vernia-studio.md) と操作テストを確認する。
+
+## スタジオの入力方法
+
+- [スタジオ](http://127.0.0.1:4173/__studio/) → 録画または編集 → インスペクター → 画面 → 幅。左右のドラッグで調整する。クリックまたは Enter で直接入力し、Enter で確定する。矢印キーは 1 刻み、Shift と矢印キーは 5 刻み。ドラッグ途中に Esc を押すと開始時の値に戻る。
+- 同じ画面 → 背景色。HEX は入力中に色見本を確認し、Enter またはフォーカス移動で確定する。RGB は各欄を 0〜255 で調整する。
+- 編集 → タイムラインでクリップを選択 → インスペクター → クリップ → 再生速度。0.1〜8 の範囲で 0.01 刻みで指定する。再生位置とタイムライン倍率は専用のスライダーを使う。
 
 ## 表示密度を比較する
 

@@ -28,8 +28,16 @@ test("デモの録画・再読込・編集・書き出し", async ({ page }, tes
   await page
     .locator(".clip")
     .click({ position: { x: 120, y: 20 }, timeout: 3000 });
-  await page.getByRole("spinbutton").fill("1.15");
-  await page.getByRole("spinbutton").press("Enter");
+  const speed = page.getByRole("spinbutton", { name: "再生速度" });
+  await speed.press("Enter");
+  const edit = page.getByRole("textbox", { name: "再生速度" });
+  await edit.fill("1.15");
+  await edit.press("Enter");
+  await expect(speed).toHaveAttribute("aria-valuenow", "1.15");
+  await speed.press("Control+z");
+  await expect(speed).toHaveAttribute("aria-valuenow", "1");
+  await speed.press("Control+Shift+z");
+  await expect(speed).toHaveAttribute("aria-valuenow", "1.15");
   await page.getByText("＋ 文字").click();
   const takeName = page.getByLabel("テイク名");
   const oldName = await takeName.inputValue();
@@ -219,19 +227,28 @@ test("独自の選択メニューと色入力", async ({ page }, testInfo) => {
   const hex = picker.getByLabel("HEX");
   const before = await hex.inputValue();
   await hex.fill("ffffff");
-  await expect(picker.locator("output")).toHaveText(["255", "255", "255"]);
+  await picker.getByLabel("HEX").press("Enter");
+  for (const name of ["R", "G", "B"])
+    await expect(
+      picker.getByRole("spinbutton", { name, exact: true }),
+    ).toHaveAttribute("aria-valuenow", "255");
   expect(await picker.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
     0,
   );
   await hex.fill("123456");
+  await hex.press("Enter");
   await expect(color).toHaveText("#123456");
-  await picker.getByRole("slider").first().press("ArrowRight");
+  await picker
+    .getByRole("spinbutton", { name: "R", exact: true })
+    .press("ArrowUp");
   await expect(color).toHaveText("#133456");
   await page.screenshot({ path: testInfo.outputPath("colors.png") });
   await hex.fill("xyz");
+  await hex.press("Enter");
   await expect(hex).toHaveAttribute("aria-invalid", "true");
   await expect(color).toHaveText("#133456");
   await hex.fill(before);
+  await hex.press("Enter");
   await page.keyboard.press("Escape");
   await expect(picker).toBeHidden();
 });
@@ -272,7 +289,11 @@ test("デザインガイドの配色とカラーピッカー", async ({ page }, 
   await page.getByRole("button", { name: "文字色" }).click();
   const picker = page.getByRole("dialog");
   await picker.getByLabel("HEX").fill("#ffffff");
-  await expect(picker.locator("output")).toHaveText(["255", "255", "255"]);
+  await picker.getByLabel("HEX").press("Enter");
+  for (const name of ["R", "G", "B"])
+    await expect(
+      picker.getByRole("spinbutton", { name, exact: true }),
+    ).toHaveAttribute("aria-valuenow", "255");
   expect(await picker.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
     0,
   );
@@ -338,7 +359,9 @@ test("ガイドの表示密度と英語見本を切り替えても入力値を�
   ] as const) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     const field = page.getByLabel("Video name");
-    const trial = page.getByRole("spinbutton", { name: "Volume" });
+    const trial = page
+      .getByRole("group", { name: "現行" })
+      .getByRole("spinbutton", { name: "Volume" });
     await expect(trial).toHaveCSS("height", height + "px");
     await expect(field).toHaveValue("Demo");
     await expect(field).toHaveCSS("font-size", font + "px");
@@ -355,12 +378,12 @@ test("ガイドの表示密度と英語見本を切り替えても入力値を�
   }
 });
 
-test("音声の現行と試作で値を共有し、無効状態と初期化を確認する", async ({
+test("音声の変更前と現行で値を共有し、無効状態と初期化を確認する", async ({
   page,
 }, testInfo) => {
   await page.goto("./design.html");
-  const live = page.getByRole("group", { name: "現行" });
-  const trial = page.getByRole("group", { name: "試作" });
+  const live = page.getByRole("group", { name: "変更前" });
+  const trial = page.getByRole("group", { name: "現行" });
   const volume = trial.getByRole("spinbutton");
   const toggle = trial.getByRole("switch");
   await live.getByRole("slider").press("ArrowRight");
@@ -371,7 +394,7 @@ test("音声の現行と試作で値を共有し、無効状態と初期化を�
   await page.getByRole("button", { name: "Copper" }).click();
   await expect(volume).toHaveAccessibleName("Volume");
   await expect(volume).toHaveAttribute("aria-valuenow", "76");
-  await page.getByLabel("無効状態を表示").check();
+  await page.getByRole("switch", { name: "無効状態を表示" }).click();
   await expect(toggle).toBeDisabled();
   await expect(live.getByRole("slider")).toBeDisabled();
   await page.getByRole("button", { name: "初期値に戻す" }).click();
@@ -380,4 +403,52 @@ test("音声の現行と試作で値を共有し、無効状態と初期化を�
   await page
     .locator("#comparison")
     .screenshot({ path: testInfo.outputPath("comparison.png") });
+});
+
+test("録画設定のスイッチとドラッグを操作単位で戻せる", async ({
+  page,
+}, testInfo) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "録画", exact: true }).click();
+  const toggle = page.getByRole("switch", {
+    name: "録画したらすぐタイムラインに入れる",
+  });
+  const initial = await toggle.isChecked();
+  await toggle.click();
+  expect(await toggle.isChecked()).toBe(!initial);
+  await toggle.press("Control+z");
+  expect(await toggle.isChecked()).toBe(initial);
+  await page
+    .getByText("録画したらすぐタイムラインに入れる", { exact: true })
+    .click();
+  expect(await toggle.isChecked()).toBe(!initial);
+  await toggle.press("Control+z");
+  const width = page
+    .getByRole("spinbutton", { name: "幅", exact: true })
+    .first();
+  await width.scrollIntoViewIfNeeded();
+  const old = await width.getAttribute("aria-valuenow");
+  const box = (await width.boundingBox())!;
+  const move = (x: number) =>
+    page.mouse.move(box.x + box.width * x, box.y + box.height / 2);
+  await move(0.45);
+  await page.mouse.down();
+  await move(0.55);
+  await page.waitForTimeout(500);
+  await move(0.65);
+  await page.mouse.up();
+  const value = await width.getAttribute("aria-valuenow");
+  expect(value).not.toEqual(old);
+  await width.press("Control+z");
+  await expect(width).toHaveAttribute("aria-valuenow", old!);
+  await move(0.45);
+  await page.mouse.down();
+  await move(0.55);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(width).toHaveAttribute("aria-valuenow", old!);
+  await width.press("Control+Shift+z");
+  await expect(width).toHaveAttribute("aria-valuenow", value!);
+  await page.screenshot({ path: testInfo.outputPath("vernia.png") });
+  await width.press("Control+z");
 });

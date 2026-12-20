@@ -10,8 +10,24 @@ type Entry = {
 const past: Entry[] = [],
   future: Entry[] = [];
 let group: Entry | undefined;
+let drag: { past: Entry[]; future: Entry[] } | undefined;
+export const dragHistory = {
+  onDragStart() {
+    endGroup();
+    drag = { past: past.slice(), future: future.slice() };
+  },
+  onDragEnd(reason: "cancel" | "commit" | "lost") {
+    // NumberField has restored its initial value on Escape. Keep the redo stack too.
+    if (drag && reason === "cancel") {
+      past.splice(0, past.length, ...drag.past);
+      future.splice(0, future.length, ...drag.future);
+    }
+    drag = undefined;
+    endGroup();
+  },
+};
 export function endGroup() {
-  group = undefined;
+  if (!drag) group = undefined;
 }
 export function remember(
   scope: string,
@@ -25,7 +41,7 @@ export function remember(
     group &&
     group.scope === scope &&
     group.key === key &&
-    time - group.time < 400
+    (drag || time - group.time < 400)
   ) {
     group.reapply = reapply;
     group.time = time;
@@ -45,6 +61,7 @@ export function available(redo: boolean, scopes: string[]) {
   return index(redo ? future : past, scopes) >= 0;
 }
 export function step(redo: boolean, scopes: string[]) {
+  if (drag) return false;
   const src = redo ? future : past,
     dst = redo ? past : future;
   const n = index(src, scopes);
@@ -57,6 +74,7 @@ export function step(redo: boolean, scopes: string[]) {
   return true;
 }
 export function clearHistory() {
+  drag = undefined;
   endGroup();
   past.length = 0;
   future.length = 0;

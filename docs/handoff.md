@@ -13,7 +13,7 @@
 | main の変更 | 入力 UI の変更を含む。未追跡の `.task-board/tasks.json` では「input周りの刷新」が doing のまま。Git の取り込み状況とは別に扱う | `git status --short -uall` と `git worktree list`、`git log --oneline -10` |
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
 | 入力 UI | Steel と Copper に合わせて入力部品・候補一覧・スクロールバーを変更。色指定は RGB と HEX に対応 | [決定 0004](decisions/0004-controls.md) と `studio.spec.ts` |
-| UI の共通化 | [デザインガイド](http://127.0.0.1:4173/__studio/design.html) →「音声の操作を比較」で現行と vernia-ui を比較できる。試作はガイド内に限定 | [デザインガイド](design.md) と `studio.spec.ts` の表示密度テスト |
+| UI の共通化 | [デザインガイド](http://127.0.0.1:4173/__studio/design.html) →「音声の操作を比較」で変更前と現行を比較できる。録画・編集の数値、色、スイッチに [vernia-ui を採用](decisions/0006-vernia-studio.md) | [デザインガイド](design.md) と `studio.spec.ts` の表示密度テスト |
 | agent-harness | 2.14.0 に更新済み。Git hook は有効。Codex の deny hook は信頼済み。ローカルの .codex/hooks.json は説明キーを description に修正済み。配布元の修正後に差分を再確認する | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
 | 音声と起動 | 効果音の間隔に乱れあり。macOS の起動用アプリは作成済みで Finder からの動作は未確認 | [検証課題](tech-debt.md) |
 

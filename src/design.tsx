@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Brand } from "./Brand";
 import { CheckField, ColorField, RangeField, SelectField } from "./Inputs";
 import "./theme.css";
 import "./style.css";
-import { createTheme, themeToCssVars, NumberField, Switch } from "vernia-ui";
-import "vernia-ui/styles.css";
+import { syncInputTheme } from "./inputTheme";
+import { Slider } from "./Inputs";
 import "./design.css";
 
 const colors = {
@@ -122,7 +122,7 @@ function Samples({ english }: { english: boolean }) {
             min={0}
             max={100}
             step={1}
-            display={volume + "%"}
+            unit="%"
             onChange={setVolume}
           />
           <CheckField
@@ -135,13 +135,7 @@ function Samples({ english }: { english: boolean }) {
     </>
   );
 }
-function AudioComparison({
-  english,
-  token,
-}: {
-  english: boolean;
-  token: (key: string) => string;
-}) {
+function AudioComparison({ english }: { english: boolean }) {
   const [volume, setVolume] = useState(75);
   const [effects, setEffects] = useState(true);
   const [disabled, setDisabled] = useState(false);
@@ -158,25 +152,6 @@ function AudioComparison({
     disabled,
   };
   const bounds = { min: 0, max: 100, step: 1 };
-  const theme = createTheme({
-    accent: token("accent"),
-    greys: {
-      panel: token("panel"),
-      input: token("field"),
-      control: token("raised"),
-      border: token("line"),
-      inputHover: token("raised"),
-      controlHover: token("line"),
-    },
-    text: { primary: token("ink"), muted: token("muted") },
-    status: { error: token("error") },
-    font: {
-      family: getComputedStyle(document.documentElement).fontFamily,
-      size: parseFloat(token("text-body")),
-    },
-    controlHeight: parseFloat(token("control-height")),
-    radius: parseFloat(token("radius-control")),
-  });
   return (
     <div className="comparison" id="comparison">
       <h2>
@@ -188,31 +163,40 @@ function AudioComparison({
         />
       </h2>
       <div className="examples" lang={english ? "en" : "ja"}>
-        <div role="group" aria-label="現行" className="sample">
-          <div className="comparison-title">Video Cutlet</div>
+        <div role="group" aria-label="変更前" className="sample">
+          <div className="comparison-title">変更前</div>
           <section>
-            <RangeField {...level} {...bounds} display={volume + "%"} />
+            <label>
+              {level.label}
+              <Slider
+                {...bounds}
+                disabled={disabled}
+                value={volume}
+                onChange={(e) => setVolume(e.target.valueAsNumber)}
+              />
+              <output>{volume}%</output>
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={effects}
+                disabled={disabled}
+                onChange={(e) => setEffects(e.target.checked)}
+              />
+              {toggle.label}
+            </label>
+          </section>
+        </div>
+        <div role="group" aria-label="現行" className="sample">
+          <div className="comparison-title">現行 · vernia-ui</div>
+          <section>
+            <RangeField {...level} {...bounds} unit="%" />
             <CheckField {...toggle} />
           </section>
         </div>
-        <div role="group" aria-label="試作" className="sample">
-          <div className="comparison-title">vernia-ui</div>
-          <div
-            className="vn trial"
-            style={{ ...themeToCssVars(theme), color: token("ink") }}
-          >
-            <span>{level.label}</span>
-            <NumberField
-              {...level}
-              spec={{ ...bounds, snap: 5, precision: 0, unit: "%" }}
-            />
-            <span>{toggle.label}</span>
-            <Switch {...toggle} />
-          </div>
-        </div>
       </div>
       <p>
-        左右の値は連動します。試作の音量を左右にドラッグし、ドラッグ中に下へ移動すると細かく調整できます。
+        左右の値は連動します。現行の音量を左右にドラッグし、ドラッグ中に下へ移動すると細かく調整できます。
       </p>
     </div>
   );
@@ -223,6 +207,7 @@ function Guide() {
   const [english, setEnglish] = useState(false);
   const [theme, setTheme] = useState("steel");
   const [version, reset] = useState(0);
+  useLayoutEffect(syncInputTheme, [theme, density]);
   const css = getComputedStyle(document.documentElement);
   const token = (key: string) => css.getPropertyValue("--" + key).trim();
   return (
@@ -284,7 +269,7 @@ function Guide() {
             ))}
           </div>
         </div>
-        <AudioComparison key={version} english={english} token={token} />
+        <AudioComparison key={version} english={english} />
         <h2>配色</h2>
         <div className="palette">
           {Object.entries(colors).map(([key, title]) => (

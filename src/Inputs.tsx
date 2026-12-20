@@ -1,4 +1,6 @@
 import { translate } from "./preferences";
+import { ColorField as VerniaColor, NumberField, Switch } from "vernia-ui";
+import { dragHistory, endGroup } from "./history";
 import { useId, useState, type ComponentProps } from "react";
 
 export function Slider({
@@ -22,8 +24,6 @@ export function Slider({
   );
 }
 
-const hexPattern = /^#?[a-f\d]{6}$/i;
-
 export function ColorField({
   label,
   value,
@@ -31,8 +31,7 @@ export function ColorField({
   disabled,
 }: FieldProps<string>) {
   const id = useId();
-  const [draft, setDraft] = useState<string>();
-  const invalid = draft !== undefined && !hexPattern.test(draft);
+  const [session, reset] = useState(0);
   const channels = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
   return (
     <>
@@ -56,53 +55,41 @@ export function ColorField({
         className="color-picker"
         role="dialog"
         aria-label={label}
-        onToggle={() => setDraft(undefined)}
+        onToggle={(e) => {
+          if (!e.currentTarget.matches(":popover-open")) reset((n) => n + 1);
+        }}
       >
-        <label>
-          <i style={{ backgroundColor: value }} />
+        <span className="vn hex-row">
           HEX
-          <input
-            value={draft ?? value.toUpperCase()}
-            spellCheck={false}
-            aria-invalid={invalid}
-            aria-describedby={invalid ? id + "-error" : undefined}
-            onChange={(e) => {
-              const text = e.target.value;
-              setDraft(text);
-              if (hexPattern.test(text))
-                onChange("#" + text.replace("#", "").toLowerCase());
-            }}
-            onBlur={() => setDraft(undefined)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
+          <VerniaColor
+            key={session}
+            label="HEX"
+            value={value}
+            onChange={(hex) => onChange(hex.toLowerCase())}
           />
-        </label>
-        {invalid && (
-          <small className="field-error" id={id + "-error"} role="alert">
+          <small className="field-error" role="alert">
             {translate(
               "6 桁の16進数を入力してください（例 #FFCC66）。",
               "Enter six hex digits, e.g. #FFCC66.",
             )}
           </small>
-        )}
+        </span>
         {channels.map((channel, i) => (
-          <label key={i}>
-            {"RGB"[i]}
-            <Slider
-              max={255}
-              value={channel}
-              onChange={(e) => {
-                const rgb = [...channels];
-                rgb[i] = Number(e.target.value);
-                onChange(
-                  "#" +
-                    rgb.map((n) => n.toString(16).padStart(2, "0")).join(""),
-                );
-              }}
-            />
-            <output>{channel}</output>
-          </label>
+          <RangeField
+            key={i}
+            label={"RGB"[i]}
+            min={0}
+            max={255}
+            step={1}
+            value={channel}
+            onChange={(n) => {
+              const rgb = [...channels];
+              rgb[i] = n;
+              onChange(
+                "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join(""),
+              );
+            }}
+          />
         ))}
       </span>
     </>
@@ -123,12 +110,24 @@ export function CheckField({
   disabled,
 }: FieldProps<boolean>) {
   return (
-    <label>
-      <input
-        type="checkbox"
+    <label
+      className="vn switch-row"
+      onClick={(e) => {
+        if (e.target !== e.currentTarget || disabled) return;
+        e.preventDefault();
+        endGroup();
+        onChange(!value);
+      }}
+    >
+      <Switch
+        {...dragHistory}
+        label={label || translate("表示", "Visible")}
+        value={value}
         disabled={disabled}
-        checked={value}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(v) => {
+          endGroup();
+          onChange(v);
+        }}
       />
       {label}
     </label>
@@ -139,24 +138,76 @@ export function RangeField({
   label,
   value,
   onChange,
-  display = value,
-  ...bounds
+  disabled,
+  min,
+  max,
+  step,
+  unit,
 }: FieldProps<number> & {
   min: number;
-  max: number;
+  max?: number;
   step: number;
-  display?: string | number;
+  unit?: string;
 }) {
+  const decimals = (n: number) => {
+    const [base, exponent] = String(n).split("e");
+    return Math.max(
+      0,
+      (base.split(".")[1]?.length ?? 0) - Number(exponent ?? 0),
+    );
+  };
+  const precision = Math.max(decimals(step), decimals(min));
+  function commit(n: number) {
+    if (!Number.isFinite(n) || disabled) return;
+    const rounded = Number(
+      (min + Math.round((n - min) / step) * step).toFixed(precision),
+    );
+    const next = Math.min(max ?? Infinity, Math.max(min, rounded));
+    if (next !== value) onChange(next);
+  }
+  // Vernia 0.3 uses 1% of the range for both steppers and arrow keys.
+  // Studio controls (including RGB) must move by their declared increment.
   return (
-    <label>
-      {label}
-      <Slider
-        {...bounds}
+    <span
+      className="vn numeric-row"
+      onKeyDownCapture={(e) => {
+        if (
+          e.target instanceof HTMLInputElement ||
+          e.altKey ||
+          e.metaKey ||
+          e.ctrlKey
+        )
+          return;
+        const dir =
+          e.key === "ArrowUp" || e.key === "ArrowRight"
+            ? 1
+            : e.key === "ArrowDown" || e.key === "ArrowLeft"
+              ? -1
+              : 0;
+        if (!dir) return;
+        e.preventDefault();
+        e.stopPropagation();
+        commit(value + dir * step * (e.shiftKey ? 5 : 1));
+      }}
+      onClickCapture={(e) => {
+        const side = (e.target as Element)
+          .closest("button.vn-num-step")
+          ?.getAttribute("data-side");
+        if (!side) return;
+        e.stopPropagation();
+        commit(value + (side === "inc" ? step : -step));
+      }}
+    >
+      <span>{label}</span>
+      <NumberField
+        {...dragHistory}
+        label={label}
         value={value}
-        onChange={(e) => onChange(e.target.valueAsNumber)}
+        disabled={disabled}
+        spec={{ min, max, step, snap: step * 5, precision, unit }}
+        onChange={commit}
       />
-      <output>{display}</output>
-    </label>
+    </span>
   );
 }
 

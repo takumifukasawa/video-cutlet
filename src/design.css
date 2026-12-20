@@ -139,13 +139,3 @@ body.guide {
   font-size: var(--text-body);
   font-weight: 400;
 }
-.trial {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-row) 12px;
-  padding: var(--section-padding);
-}
-.trial > button {
-  justify-self: start;
-}

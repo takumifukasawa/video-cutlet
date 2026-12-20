@@ -76,12 +76,16 @@ export function field<T extends object>(o: T) {
       step = 0.01,
       percent = true,
     ) {
-      const value = Number(o[k]);
+      const scale = percent ? 100 : 1;
       return (
         <RangeField
-          {...{ label, min, max, step, value }}
-          display={percent ? Math.round(value * 100) + "%" : value}
-          onChange={(v) => set(k, v)}
+          label={label}
+          value={Number(o[k]) * scale}
+          min={min * scale}
+          max={max * scale}
+          step={step * scale}
+          unit={percent ? "%" : undefined}
+          onChange={(v) => set(k, v / scale)}
         />
       );
     },

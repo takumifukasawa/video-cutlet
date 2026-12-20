@@ -140,7 +140,7 @@ article {
   gap: var(--space-row);
   grid-template-columns: minmax(0, 1fr);
 }
-section > div button,
+section > div button:not(.vn-num-step, .vn-toggle),
 section > div .btn {
   padding-inline: 8px;
   font-size: var(--text-small);
@@ -604,9 +604,8 @@ div > label .color-chip span {
 .color-picker input {
   flex: 1;
 }
-.color-picker output {
-  flex: none;
-  min-width: 3ch;
+section > .numeric-row {
+  grid-template-columns: min(8em, 40%) minmax(0, 1fr);
 }
 .color-picker i {
   flex: none;
@@ -645,4 +644,29 @@ header button[aria-label]:is(:hover, :focus-visible)::after,
 .pane-title:hover:not(:active)::after {
   opacity: 1;
   transition: opacity 0.12s 0.45s;
+}
+
+.numeric-row,
+.hex-row {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  gap: var(--space-row);
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+.switch-row {
+  cursor: pointer;
+}
+.switch-row > button {
+  flex-shrink: 0;
+}
+.hex-row .field-error {
+  grid-column: 1/-1;
+}
+.hex-row:not(:has([aria-invalid="true"])) .field-error {
+  display: none;
+}
+.color-picker .numeric-row {
+  grid-template-columns: 3ch minmax(0, 1fr);
 }

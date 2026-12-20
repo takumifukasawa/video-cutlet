@@ -1,4 +1,4 @@
-import { Slider, SelectField } from "./Inputs";
+import { RangeField, Slider, SelectField } from "./Inputs";
 import { translate } from "./preferences";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
@@ -165,21 +165,13 @@ function Sound() {
         <>
           <small>{b.name}</small>
           {f.range("volume", "BGM")}
-          <label>
-            {translate("開始位置（秒）", "Start offset (s)")}
-            <input
-              type="number"
-              min={0}
-              step={0.1}
-              value={b.offset}
-              onChange={(e) =>
-                change(
-                  () => (b.offset = Math.max(0, +e.target.value)),
-                  "offset",
-                )
-              }
-            />
-          </label>
+          <RangeField
+            label={translate("開始位置（秒）", "Start offset (s)")}
+            min={0}
+            step={0.1}
+            value={b.offset}
+            onChange={(n) => change(() => (b.offset = n), "offset")}
+          />
           {f.check("loop", translate("くり返し", "Loop"))}
           {f.range(
             "fadeIn",
@@ -258,23 +250,15 @@ function Speed({ c }: { c: Clip }) {
     change(() => (c.speed = clamp(Math.round(n * 100) / 100, 0.1, 8)), "speed");
   return (
     <Panel title={translate("クリップ", "Clip")}>
-      <label>
-        {translate("再生速度", "Speed")}
-        <input
-          key={c.speed}
-          type="number"
-          defaultValue={c.speed}
-          min=".1"
-          max="8"
-          step=".01"
-          onBlur={(e) => {
-            if (+e.target.value !== c.speed) update(+e.target.value);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-        />
-      </label>
+      <RangeField
+        key={c.id}
+        label={translate("再生速度", "Speed")}
+        min={0.1}
+        max={8}
+        step={0.01}
+        value={c.speed}
+        onChange={update}
+      />
       <div>
         {[0.5, 0.75, 1, 1.25, 1.5, 2].map((n) => (
           <button

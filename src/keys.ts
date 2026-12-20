@@ -52,6 +52,7 @@ export function duplicate(remove = false) {
 }
 export function keys(e: KeyboardEvent) {
   if (
+    e.defaultPrevented ||
     e.isComposing ||
     e.altKey ||
     document.querySelector("dialog[open], .color-picker:popover-open")
@@ -66,15 +67,17 @@ export function keys(e: KeyboardEvent) {
     (e.view === window ||
       !(e.target as HTMLElement).closest?.("input,textarea,[contenteditable]"))
   ) {
-    const input = e.target as HTMLInputElement;
-    if (input.type === "number" && input.defaultValue !== input.value) return;
+    if ((e.target as HTMLElement).closest?.(".vn input")) return;
     e.preventDefault();
     e.stopPropagation();
     undo(key === "y" || e.shiftKey);
     return;
   }
   const el = e.target as HTMLElement;
-  if (el.closest?.("textarea,input,select,[contenteditable=true]") || e.altKey)
+  if (
+    el.closest?.("textarea,input,select,.vn,[contenteditable=true]") ||
+    e.altKey
+  )
     return;
   if (key === " " && el.closest?.("button,summary")) return;
   const dir = key === "arrowleft" ? -1 : key === "arrowright" ? 1 : 0;
