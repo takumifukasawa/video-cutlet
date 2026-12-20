@@ -1,20 +1,20 @@
 # Video Cutlet 引き継ぎ
 
-最終更新: 2026-12-18
+最終更新: 2026-12-20
 
 ## 現在地
 
-Chrome 向けの録画・編集・MP4 書き出しをローカルで検証した。新しい clone では `npm ci` と `harness install` で依存と配布物を復元する。
+入力 UI とデザインガイドの変更は `c48aa8b` まで main に取り込み済み。`takumifukasawa/custom-ui-overhaul` の worktree に未 commit の変更はなく、同じ変更を再度 merge する必要はない。新しい clone では `npm ci` と `harness install` で依存と配布物を復元する。
 
 ## 状態
 
 | 項目 | 状態 | 出典 |
 |---|---|---|
-| main の変更 | アプリと harness の導入ファイルを Git で管理。録画素材や比較画像はローカルにのみ保存 | `git status --short -uall` と `git log --oneline -10` |
+| main の変更 | 入力 UI の変更を含む。未追跡の `.task-board/tasks.json` では「input周りの刷新」が doing のまま。Git の取り込み状況とは別に扱う | `git status --short -uall` と `git worktree list`、`git log --oneline -10` |
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
 | 入力 UI | Steel と Copper に合わせて入力部品・候補一覧・スクロールバーを変更。色指定は RGB と HEX に対応 | [決定 0004](decisions/0004-controls.md) と `studio.spec.ts` |
-| UI の共通化 | 実物の部品を確認するページは `/__studio/design.html`。通常時の枠線を整理し、入力エラー・無効・読み取り専用の表示例を追加。ボタン文字の位置を補正。設定は背景クリックでプレビューを取り消す | [デザインガイド](design.md) |
-| agent-harness | ローカルに導入済み。Git hook は有効。Codex の deny hook は未信頼 | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
+| UI の共通化 | [デザインガイド](http://127.0.0.1:4173/__studio/design.html) →「表示密度」と「見本の言語」で比較できる。変更はガイド内に限定 | [デザインガイド](design.md) と `studio.spec.ts:328` の表示密度テスト |
+| agent-harness | 導入済みの 2.8.1 とローカルの配布元 2.14.0 にバージョン差がある。自動的な更新は行っていない。Git hook は有効。Codex の deny hook は未信頼 | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
 | 音声と起動 | 効果音の間隔に乱れあり。macOS の起動用アプリは作成済みで Finder からの動作は未確認 | [検証課題](tech-debt.md) |
 
 ## NEXT
@@ -25,10 +25,10 @@ Chrome 向けの録画・編集・MP4 書き出しをローカルで検証した
 ## 未確定事項
 
 - 横長を含む追加サイズの要望がある。16:9 や任意サイズは試作のみ。本体に含める比率、解像度、任意入力の範囲は未決定。
-- 本体の配色は Steel と Copper に決定済み。ガイドで Compact / Standard / Comfortable を日本語・英語の見本で比較できる。本体は Standard（本文 12px）のまま。書体と密度は未決定。ローカルの比較資料は `.capture-result/designs/tones.html` にある。
+- 本体の配色は Steel と Copper に決定済み。本体は Standard（本文 12px）を使用中。Compact と Comfortable はガイドのみ。書体と密度の最終決定は保留中。ローカルの比較資料は `.capture-result/designs/tones.html` にある。
 - Electron 移行は検討段階。現時点の起動方式は [決定 0001](decisions/0001-runtime.md) を参照。
 
 ## 確認して変更しなかったもの
 
-- [計画の運用](plans/README.md) は継続中の長期計画がないため変更していない。
-- [操作ガイド](../README.md) は実装済みの操作を記載済み。今回は内容を変えずに docs と一緒に記録する。
+- [デザインガイド](design.md) と [受け入れ条件](spec/video-cutlet.md) は現行の入力 UI とガイドの比較範囲を記載済み。
+- [検証課題](tech-debt.md) と [調査メモ](learnings.md) は音声と起動に関する追加の調査結果がないため維持した。
