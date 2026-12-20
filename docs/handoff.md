@@ -6,10 +6,13 @@
 
 入力 UI とデザインガイドの変更は `c48aa8b` まで main に取り込み済み。`takumifukasawa/custom-ui-overhaul` の worktree に未 commit の変更はなく、同じ変更を再度 merge する必要はない。新しい clone では `npm ci` と `harness install` で依存と配布物を復元する。
 
+編集画面のレイヤー対応はローカル main の 3446e2e から開始。操作は [操作ガイド](../README.md)、保存と合成の条件は [受け入れ条件](spec/video-cutlet.md) を参照。文字・画像と従来の BGM は引き続きタイムライン共通。
+
 ## 状態
 
 | 項目 | 状態 | 出典 |
 |---|---|---|
+| レイヤー | 録画・外部 MP4・音声を個別に配置。最初の映像のサイズを保持し、重なり順を変えても出力寸法が変わらない | src/model.ts、src/media.ts、studio.spec.ts |
 | main の変更 | 入力 UI の変更を含む。未追跡の `.task-board/tasks.json` では「input周りの刷新」が doing のまま。Git の取り込み状況とは別に扱う | `git status --short -uall` と `git worktree list`、`git log --oneline -10` |
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
 | 入力 UI | Steel と Copper に合わせて入力部品・候補一覧・スクロールバーを変更。色指定は RGB と HEX に対応 | [決定 0004](decisions/0004-controls.md) と `studio.spec.ts` |

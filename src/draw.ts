@@ -36,17 +36,29 @@ export function canvas(w: number, h: number) {
   return el;
 }
 type Box = { id: string; x: number; y: number; w: number; h: number };
+export type LayerFrame = {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  opacity: number;
+  points: Point[];
+  time: number;
+};
 export function draw(
   out: HTMLCanvasElement,
-  source: CanvasImageSource,
-  sw: number,
-  sh: number,
+  frames: LayerFrame[],
   v: Visual,
   t: number,
-  points: Point[],
+
   scale = 1,
   placing = false,
 ) {
+  const {
+    width: sw,
+    height: sh,
+    points,
+    time,
+  } = frames[0] ?? { width: 1, height: 1, points: [], time: t };
   const g = out.getContext("2d")!,
     W = out.width / scale,
     H = out.height / scale;
@@ -58,7 +70,7 @@ export function draw(
   g.save();
   g.beginPath();
   g.roundRect(x, y, w, h, v.radius);
-  if (v.shadow) {
+  if (v.shadow && frames.length) {
     g.shadowColor = "#000a";
     g.shadowBlur = 40 * scale;
     g.shadowOffsetY = 16 * scale;
@@ -67,14 +79,20 @@ export function draw(
     g.shadowColor = "transparent";
   }
   g.clip();
-  g.fillStyle = "black";
-  g.fillRect(x, y, w, h);
+
   const fit = Math.min(w / sw, h / sh),
     fw = sw * fit,
     fh = sh * fit,
     left = x + (w - fw) / 2,
     top = y + (h - fh) / 2;
-  g.drawImage(source, left, top, fw, fh);
+  for (let j = frames.length - 1; j >= 0; j--) {
+    const layer = frames[j],
+      f = Math.min(w / layer.width, h / layer.height),
+      lw = layer.width * f,
+      lh = layer.height * f;
+    g.globalAlpha = layer.opacity;
+    g.drawImage(layer.source, x + (w - lw) / 2, y + (h - lh) / 2, lw, lh);
+  }
   g.restore();
   const boxes: Box[] = [];
   for (const i of v.items) {
@@ -148,7 +166,7 @@ export function draw(
   }
   const hand = v.hand;
   let n = points.length - 1;
-  while (n >= 0 && points[n].t > t) n--;
+  while (n >= 0 && points[n].t > time) n--;
   const point = points[n];
   if (hand.show && point && !placing) {
     const size = hand.size;
@@ -159,10 +177,10 @@ export function draw(
       ];
     }
     if (hand.ripple)
-      for (let j = n; j >= 0 && t - points[j].t < 0.5; j--) {
+      for (let j = n; j >= 0 && time - points[j].t < 0.5; j--) {
         if (!points[j].down || points[j - 1]?.down) continue;
         const [a, b] = pos(points[j]),
-          f = clamp((t - points[j].t) * 2);
+          f = clamp((time - points[j].t) * 2);
         g.beginPath();
         g.arc(a, b, size * (0.1 + 0.5 * f), 0, 7);
         g.strokeStyle = "white";
