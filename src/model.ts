@@ -92,6 +92,8 @@ export function timeline(name: string) {
       fps: 60,
       visual: {
         game: [...presets.全面],
+        zoom: 1,
+        rotation: 0,
         bg: "#101418",
         radius: 0,
         shadow: false,
@@ -124,6 +126,10 @@ export const db = await load({
   index: 0,
   edit: false,
 });
+for (const { project } of db.lines) {
+  project.visual.zoom ??= 1;
+  project.visual.rotation ??= 0;
+}
 db.layouts ??= defaultLayouts();
 export const mode = () => (db.edit ? "edit" : "record");
 export const active = () => db.lines[db.index];

@@ -81,3 +81,7 @@
   --disabled-ink: color-mix(in srgb, var(--muted) 65%, var(--panel));
   --disabled-field: color-mix(in srgb, var(--field) 40%, var(--panel));
 }
+
+:root {
+  --transform-handle: 12px;
+}

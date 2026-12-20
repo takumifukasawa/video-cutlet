@@ -139,3 +139,15 @@ body.guide {
   font-size: var(--text-body);
   font-weight: 400;
 }
+.transform-demo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.transform-demo section {
+  width: 240px;
+}
+.transform-demo .video-frame {
+  background: var(--panel);
+}

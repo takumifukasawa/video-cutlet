@@ -10,6 +10,7 @@
 
 | 項目 | 状態 | 出典 |
 |---|---|---|
+| 動画の直接操作 | 編集の停止中に移動・等比拡大縮小・回転できる。タイムライン全体に適用 | [決定 0007](decisions/0007-transform.md) と studio.spec.ts |
 | main の変更 | 入力 UI の変更を含む。未追跡の `.task-board/tasks.json` では「input周りの刷新」が doing のまま。Git の取り込み状況とは別に扱う | `git status --short -uall` と `git worktree list`、`git log --oneline -10` |
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
 | 入力 UI | Steel と Copper に合わせて入力部品・候補一覧・スクロールバーを変更。色指定は RGB と HEX に対応 | [決定 0004](decisions/0004-controls.md) と `studio.spec.ts` |

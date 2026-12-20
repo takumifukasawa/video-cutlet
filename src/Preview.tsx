@@ -1,3 +1,4 @@
+import { Transform } from "./Transform";
 import { translate } from "./preferences";
 import { useEffect, useRef, useState } from "react";
 import { draw, prepare, canvas } from "./draw";
@@ -281,17 +282,34 @@ export function Preview({
             };
           }}
         />
+        {db.edit && first && !ui.placing && !ui.playing && !ui.busy && (
+          <Transform
+            key={active().id}
+            value={v}
+            width={w * scale}
+            height={h * scale}
+            labels={{
+              move: translate("動画を移動", "Move video"),
+              scale: translate("拡大縮小", "Scale video"),
+              rotate: translate("回転", "Rotate video"),
+            }}
+            onChange={(next) =>
+              change(() => Object.assign(v, next), "video-transform")
+            }
+          />
+        )}
         {!db.edit && (
           <iframe
             title={translate("ゲーム", "Game")}
             ref={frame}
             allow="autoplay"
             style={{
-              left: x * w * scale,
-              top: y * h * scale,
+              left: (x + a / 2) * w * scale - gw / ratio / 2,
+              top: (y + b / 2) * h * scale - gh / ratio / 2,
               width: gw / ratio,
               height: gh / ratio,
-              transform: "scale(" + scale * ratio + ")",
+              transformOrigin: "center",
+              transform: `rotate(${v.rotation}deg) scale(${scale * ratio * v.zoom})`,
               pointerEvents: ui.placing ? "none" : "auto",
             }}
           />

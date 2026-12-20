@@ -90,8 +90,18 @@ export function Visual() {
           {Object.entries(presets).map(([k, a]) => (
             <button
               key={k}
-              className={String(a) === String(v.game) ? "on" : ""}
-              onClick={() => change(() => (v.game = [...a]))}
+              className={
+                v.zoom === 1 && v.rotation === 0 && String(a) === String(v.game)
+                  ? "on"
+                  : ""
+              }
+              onClick={() =>
+                change(() => {
+                  v.game = [...a];
+                  v.zoom = 1;
+                  v.rotation = 0;
+                })
+              }
             >
               {translate(
                 k,
@@ -106,8 +116,17 @@ export function Visual() {
             </button>
           ))}
         </div>
-        {r.range(0, translate("横", "X"))}
-        {r.range(1, translate("縦", "Y"))}
+        {r.range(0, translate("横", "X"), -1)}
+        {r.range(1, translate("縦", "Y"), -1)}
+        {f.range("zoom", translate("倍率", "Zoom"), 0.1, 4)}
+        {f.range(
+          "rotation",
+          translate("回転 (°)", "Rotation (°)"),
+          -180,
+          180,
+          1,
+          false,
+        )}
         {r.range(2, translate("幅", "Width"), 0.2)}
         {r.range(3, translate("高さ", "Height"), 0.2)}
         {f.range(

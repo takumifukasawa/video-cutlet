@@ -670,3 +670,40 @@ header button[aria-label]:is(:hover, :focus-visible)::after,
 .color-picker .numeric-row {
   grid-template-columns: 3ch minmax(0, 1fr);
 }
+
+.video-transform {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  opacity: 0;
+}
+.video-transform:hover,
+.video-transform:active,
+.transform-demo .video-transform {
+  opacity: 1;
+}
+.video-frame {
+  position: absolute;
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  cursor: move;
+}
+.video-transform > span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  width: var(--transform-handle);
+  height: var(--transform-handle);
+  background: var(--accent);
+  color: var(--base);
+  border: 1px solid var(--base);
+  border-radius: 2px;
+}
+.video-transform > .rotate {
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: 50%;
+  font-size: 16px;
+}

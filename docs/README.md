@@ -12,6 +12,7 @@
 | [デザインガイド](design.md) | 寸法・配色・共通部品の選び方、現状の計測から試作・採用までの手順 | UI の基準や部品を変更した時 |
 | [plans/](plans/README.md) | 数セッションに跨る作業の計画。進捗・決定ログ込み。`active/` と `completed/` | 着手前に作り、進めるごとに追記 |
 | [decisions/](decisions/README.md) | 決定記録（採用案・落選案・理由） | 何かを決めた時 |
+| [動画の直接操作](decisions/0007-transform.md) | 動画の倍率と録画サイズを分ける理由 | 変形操作の変更時 |
 | [入力部品](decisions/0004-controls.md) | Chrome での独自表示と色入力 | 対応ブラウザの変更時 |
 | [learnings.md](learnings.md) | 踏んだ罠と対処。ハーネスへ昇格する候補の溜まり場 | 罠を踏んで解決した直後 |
 | [tech-debt.md](tech-debt.md) | 既知の負債と返済状況。gc と定期リファクタの対象 | 負債を作った時・返した時 |

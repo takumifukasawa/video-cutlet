@@ -20,6 +20,51 @@ test("デモの録画・再読込・編集・書き出し", async ({ page }, tes
   await page.reload();
   await page.getByText(/編集/).click();
   await page.getByText("＋ タイムラインに追加").click();
+  const frame = page.locator(".video-frame");
+  const bounds = (await frame.boundingBox())!;
+  const centerY = bounds.y + bounds.height / 2;
+  async function drag(selector: string, dx: number, dy: number) {
+    const box = (await page.locator(selector).first().boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
+    await page.mouse.up();
+  }
+  await drag(".video-frame", -35, 25);
+  expect((await frame.boundingBox())!.x).toBeCloseTo(bounds.x - 35, 0);
+  await page.keyboard.press("Control+z");
+  await expect(frame).toHaveCSS("left", "0px");
+  await page.mouse.move(bounds.x + 20, centerY);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 55, centerY);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(frame).toHaveCSS("left", "0px");
+  await page.keyboard.press("Control+Shift+z");
+  expect((await frame.boundingBox())!.x).toBeCloseTo(bounds.x - 35, 0);
+  await page.keyboard.press("Control+z");
+  await drag(".video-transform .scale", -35, -40);
+  expect((await frame.boundingBox())!.width).toBeGreaterThan(bounds.width);
+  await page.keyboard.press("Control+z");
+  await drag(".video-transform .scale", 50, 60);
+  expect((await frame.boundingBox())!.width).toBeLessThan(bounds.width);
+  const rotate = (await page
+    .locator(".video-transform .rotate")
+    .boundingBox())!;
+  await drag(
+    ".video-transform .rotate",
+    80,
+    centerY - rotate.y - rotate.height / 2,
+  );
+  await expect(
+    page.getByRole("spinbutton", { name: "回転 (°)" }),
+  ).toHaveAttribute("aria-valuenow", "90");
+  await page.screenshot({ path: testInfo.outputPath("transform.png") });
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  expect((await frame.boundingBox())!.width).toBeCloseTo(bounds.width, 0);
   await page.locator(".clip").click();
   await page.keyboard.press("s");
   await expect(page.locator(".clip")).toHaveCount(2);

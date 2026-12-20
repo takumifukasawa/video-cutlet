@@ -1,3 +1,4 @@
+import { Transform, type TransformValue } from "./Transform";
 import { useState, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Brand } from "./Brand";
@@ -316,8 +317,55 @@ function Guide() {
             <p>本文の行高は 1.35、ボタンは 1.25。見出しは太さで区別します。</p>
           </div>
         </div>
+        <TransformComparison />
       </main>
     </>
   );
 }
 createRoot(document.getElementById("root")!).render(<Guide />);
+
+function TransformComparison() {
+  const [v, set] = useState<TransformValue>({
+    game: [0, 0, 1, 1],
+    zoom: 0.65,
+    rotation: 0,
+  });
+  return (
+    <div className="transform-demo">
+      <h2>動画の直接操作</h2>
+      <section>
+        {["横", "縦", "倍率", "回転 (°)"].map((label, i) => (
+          <RangeField
+            key={label}
+            label={label}
+            min={[-100, -100, 10, -180][i]}
+            max={[100, 100, 400, 180][i]}
+            step={1}
+            value={Math.round(
+              [v.game[0] * 100, v.game[1] * 100, v.zoom * 100, v.rotation][i],
+            )}
+            onChange={(n) => {
+              const game = [...v.game];
+              if (i < 2) game[i] = n / 100;
+              set({
+                ...v,
+                game,
+                zoom: i === 2 ? n / 100 : v.zoom,
+                rotation: i === 3 ? n : v.rotation,
+              });
+            }}
+          />
+        ))}
+      </section>
+      <div className="screen" style={{ width: 240, height: 180 }}>
+        <Transform
+          value={v}
+          onChange={set}
+          width={240}
+          height={180}
+          labels={{ move: "移動", scale: "拡大縮小", rotate: "回転" }}
+        />
+      </div>
+    </div>
+  );
+}

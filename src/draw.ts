@@ -56,6 +56,13 @@ export function draw(
   g.fillRect(0, 0, W, H);
   const [x, y, w, h] = v.game.map((f, i) => f * (i % 2 ? H : W));
   g.save();
+  const cx = x + w / 2,
+    cy = y + h / 2,
+    angle = (v.rotation * Math.PI) / 180;
+  g.translate(cx, cy);
+  g.rotate(angle);
+  g.scale(v.zoom, v.zoom);
+  g.translate(-cx, -cy);
   g.beginPath();
   g.roundRect(x, y, w, h, v.radius);
   if (v.shadow) {
@@ -153,9 +160,11 @@ export function draw(
   if (hand.show && point && !placing) {
     const size = hand.size;
     function pos(p: Point) {
+      const dx = (left + p.x * fw - cx) * v.zoom,
+        dy = (top + p.y * fh - cy) * v.zoom;
       return [
-        left + p.x * fw + hand.dx * size,
-        top + p.y * fh + hand.dy * size,
+        cx + dx * Math.cos(angle) - dy * Math.sin(angle) + hand.dx * size,
+        cy + dx * Math.sin(angle) + dy * Math.cos(angle) + hand.dy * size,
       ];
     }
     if (hand.ripple)
