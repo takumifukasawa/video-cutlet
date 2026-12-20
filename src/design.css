@@ -105,3 +105,25 @@ body.guide {
   display: block;
   margin-top: 4px;
 }
+.guide-switches,
+.guide-switches [role="group"] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.guide-switches {
+  justify-content: space-between;
+  margin-top: 18px;
+}
+.guide-switches button:first-child {
+  margin-left: 6px;
+}
+.sample-title {
+  display: flex;
+  align-items: center;
+  padding-inline: 9px;
+  height: var(--pane-height);
+  background: var(--raised);
+  font-weight: 600;
+}

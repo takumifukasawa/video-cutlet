@@ -25,7 +25,7 @@ Chrome 向けの録画・編集・MP4 書き出しをローカルで検証した
 ## 未確定事項
 
 - 横長を含む追加サイズの要望がある。16:9 や任意サイズは試作のみ。本体に含める比率、解像度、任意入力の範囲は未決定。
-- 本体の配色は Steel と Copper に決定済み。UI は基準 12px、補足と小ボタンは 11px で試用中。書体と密度は未決定。ローカルの比較資料は `.capture-result/designs/tones.html` にある。
+- 本体の配色は Steel と Copper に決定済み。ガイドで Compact / Standard / Comfortable を日本語・英語の見本で比較できる。本体は Standard（本文 12px）のまま。書体と密度は未決定。ローカルの比較資料は `.capture-result/designs/tones.html` にある。
 - Electron 移行は検討段階。現時点の起動方式は [決定 0001](decisions/0001-runtime.md) を参照。
 
 ## 確認して変更しなかったもの

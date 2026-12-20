@@ -324,3 +324,31 @@ test("入力欄のフォーカス・エラー・無効・読み取り専用", as
     await expect(hex).toHaveCSS("box-shadow", "none");
   }
 });
+
+test("ガイドの表示密度と英語見本を切り替えても入力値を保つ", async ({
+  page,
+}, testInfo) => {
+  await page.goto("./design.html");
+  await page.getByLabel("動画名").fill("Demo");
+  await page.getByRole("button", { name: "English" }).click();
+  for (const [mode, font, header, pane, height] of [
+    ["Compact", 11, 36, 22, 20],
+    ["Comfortable", 13, 52, 30, 28],
+    ["Standard", 12, 44, 26, 24],
+  ] as const) {
+    await page.getByRole("button", { name: mode, exact: true }).click();
+    const field = page.getByLabel("Video name");
+    await expect(field).toHaveValue("Demo");
+    await expect(field).toHaveCSS("font-size", font + "px");
+    await expect(page.locator("header")).toHaveCSS("height", header + "px");
+    await expect(page.locator(".sample-title")).toHaveCSS(
+      "height",
+      pane + "px",
+    );
+    expect(Math.round((await field.boundingBox())!.height)).toBe(height);
+    await page.screenshot({
+      path: testInfo.outputPath(mode + ".png"),
+      fullPage: true,
+    });
+  }
+});

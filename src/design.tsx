@@ -77,8 +77,8 @@ function FieldStates() {
   );
 }
 
-function Samples() {
-  const [name, rename] = useState("動画 1");
+function Samples({ english }: { english: boolean }) {
+  const [name, rename] = useState<string>();
   const [fps, setFps] = useState(60);
   const [volume, setVolume] = useState(75);
   const [enabled, check] = useState(true);
@@ -86,14 +86,17 @@ function Samples() {
   return (
     <>
       <details open>
-        <summary>動画の設定</summary>
+        <summary>{english ? "Video settings" : "動画の設定"}</summary>
         <section>
           <label>
-            動画名
-            <input value={name} onChange={(e) => rename(e.target.value)} />
+            {english ? "Video name" : "動画名"}
+            <input
+              value={name ?? (english ? "Video 1" : "動画 1")}
+              onChange={(e) => rename(e.target.value)}
+            />
           </label>
           <SelectField
-            label="フレームレート"
+            label={english ? "Frame rate" : "フレームレート"}
             options={[60, 30, 24].map((value) => ({
               value,
               label: value + " fps",
@@ -101,14 +104,18 @@ function Samples() {
             value={fps}
             onChange={setFps}
           />
-          <ColorField label="文字色" value={color} onChange={setColor} />
+          <ColorField
+            label={english ? "Text color" : "文字色"}
+            value={color}
+            onChange={setColor}
+          />
         </section>
       </details>
       <details open>
-        <summary>音声</summary>
+        <summary>{english ? "Audio" : "音声"}</summary>
         <section>
           <RangeField
-            label="音量"
+            label={english ? "Volume" : "音量"}
             value={volume}
             min={0}
             max={100}
@@ -116,13 +123,19 @@ function Samples() {
             display={volume + "%"}
             onChange={setVolume}
           />
-          <CheckField label="効果音" value={enabled} onChange={check} />
+          <CheckField
+            label={english ? "Sound effects" : "効果音"}
+            value={enabled}
+            onChange={check}
+          />
         </section>
       </details>
     </>
   );
 }
 function Guide() {
+  const [density, setDensity] = useState("Standard");
+  const [english, setEnglish] = useState(false);
   const [theme, setTheme] = useState("steel");
   const [version, reset] = useState(0);
   const css = getComputedStyle(document.documentElement);
@@ -152,6 +165,37 @@ function Guide() {
         <p>
           録画と編集で使う共通部品を実寸で確認できます。ここでの変更はプロジェクトや設定に保存されません。
         </p>
+        <div className="guide-switches">
+          <div role="group" aria-label="表示密度">
+            表示密度
+            {["Compact", "Standard", "Comfortable"].map((mode) => (
+              <button
+                key={mode}
+                aria-pressed={density === mode}
+                className={density === mode ? "on" : ""}
+                onClick={() => {
+                  document.documentElement.dataset.density = mode.toLowerCase();
+                  setDensity(mode);
+                }}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="見本の言語">
+            見本の言語
+            {["日本語", "English"].map((name, i) => (
+              <button
+                key={name}
+                aria-pressed={english === !!i}
+                className={english === !!i ? "on" : ""}
+                onClick={() => setEnglish(!!i)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
         <h2>配色</h2>
         <div className="palette">
           {Object.entries(colors).map(([key, title]) => (
@@ -165,11 +209,14 @@ function Guide() {
         <div className="examples">
           <div>
             <h2>
-              インスペクター{" "}
+              操作見本{" "}
               <button onClick={() => reset(version + 1)}>初期値に戻す</button>
             </h2>
-            <div className="sample">
-              <Samples key={version} />
+            <div className="sample" lang={english ? "en" : "ja"}>
+              <div className="sample-title">
+                {english ? "Inspector" : "インスペクター"}
+              </div>
+              <Samples key={version} english={english} />
             </div>
             <p>見出しで開閉し、文字色から HEX と RGB を編集できます。</p>
             <FieldStates key={version} />
@@ -183,7 +230,9 @@ function Guide() {
             </div>
           </div>
           <div>
-            <h2>文字と寸法</h2>
+            <h2>
+              文字と寸法 <small>{density}</small>
+            </h2>
             <div className="dimensions">
               {Object.entries(sizes).map(([key, title]) => (
                 <div key={key}>

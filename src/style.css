@@ -34,7 +34,7 @@ header {
   gap: var(--space-inline);
   flex: none;
   line-height: 1;
-  font-size: 14px;
+  font-size: calc(var(--text-body) + 2px);
   letter-spacing: -0.5px;
   margin-right: 18px;
 }
@@ -128,14 +128,14 @@ summary {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 11px;
+  padding: var(--summary-padding);
   list-style: none;
-  font-weight: 650;
+  font-weight: var(--summary-weight);
 }
 
 section,
 article {
-  padding: 0 11px 10px;
+  padding: var(--section-padding);
   display: grid;
   gap: var(--space-row);
   grid-template-columns: minmax(0, 1fr);

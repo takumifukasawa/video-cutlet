@@ -9,6 +9,37 @@
   --radius-control: 4px;
   --button-padding: 3.5px 10px 2.5px;
   --input-padding: 3px 7px;
+  --summary-weight: 650;
+  --summary-padding: 8px 11px;
+  --section-padding: 0 11px 10px;
+}
+:root[data-density="compact"] {
+  --header-height: 36px;
+  --pane-height: 22px;
+  --text-body: 11px;
+  --text-small: 10px;
+  --space-inline: 4px;
+  --space-row: 4px;
+  --radius-control: 3px;
+  --button-padding: 2.5px 8px 1.5px;
+  --input-padding: 1.5px 6px;
+  --summary-weight: 550;
+  --summary-padding: 5px 9px;
+  --section-padding: 0 9px 7px;
+}
+:root[data-density="comfortable"] {
+  --header-height: 52px;
+  --pane-height: 30px;
+  --text-body: 13px;
+  --text-small: 12px;
+  --space-inline: 7px;
+  --space-row: 8px;
+  --radius-control: 5px;
+  --button-padding: 5px 12px 4px;
+  --input-padding: 4px 9px;
+  --summary-weight: 650;
+  --summary-padding: 10px 13px;
+  --section-padding: 0 13px 12px;
 }
 :root,
 [data-theme="steel"] {
