@@ -87,7 +87,7 @@ app.get(base + "/config", async (_, res) =>
 const data = express.Router();
 data.use((req, res, next) => {
   if (
-    !/^\/(project\.json|takes\/[a-f0-9-]+\.mp4|assets\/[a-f0-9-]+)$/.test(
+    !/^\/(project\.json|takes\/[a-f0-9-]+\.(?:mp4|audio)|assets\/[a-f0-9-]+)$/.test(
       req.path,
     )
   )

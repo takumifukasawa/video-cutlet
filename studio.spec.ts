@@ -497,3 +497,125 @@ test("録画設定のスイッチとドラッグを操作単位で戻せる", as
   await page.screenshot({ path: testInfo.outputPath("vernia.png") });
   await width.press("Control+z");
 });
+
+test("レイヤーの重なり・移動・音声とロックを保存して書き出す", async ({
+  page,
+}, testInfo) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: /^編集/ }).click({ timeout: 5000 });
+  await page.getByText("新規", { exact: true }).click();
+  const input = page.locator(".library input[type=file]");
+  await input.evaluate(async (el) => {
+    const files = new DataTransfer();
+    for (const color of ["red", "blue"]) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 320;
+      canvas.height = 240;
+      const ctx = canvas.getContext("2d")!;
+      const stream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(stream, {
+        mimeType: "video/mp4;codecs=avc1.42001f",
+      });
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      const stopped = new Promise<void>(
+        (resolve) => (recorder.onstop = () => resolve()),
+      );
+      recorder.start();
+      ctx.fillStyle = color;
+      for (let i = 0; i < 15; i++) {
+        ctx.fillRect(0, 0, 320, 240);
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      recorder.stop();
+      await stopped;
+      stream.getTracks().forEach((t) => t.stop());
+      files.items.add(
+        new File(chunks, [color, "mp4"].join("."), { type: "video/mp4" }),
+      );
+    }
+    const audio = new Uint8Array(8044),
+      v = new DataView(audio.buffer);
+    audio.set(new TextEncoder().encode("RIFF    WAVEfmt "));
+    audio.set(new TextEncoder().encode("data"), 36);
+    for (const [i, n] of [
+      [4, 8036],
+      [16, 16],
+      [24, 8000],
+      [28, 8000],
+      [40, 8000],
+    ])
+      v.setUint32(i, n, true);
+    for (const [i, n] of [
+      [20, 1],
+      [22, 1],
+      [32, 1],
+      [34, 8],
+    ])
+      v.setUint16(i, n, true);
+    for (let i = 44; i < audio.length; i++)
+      audio[i] = 128 + 40 * Math.sin(i * 0.3);
+    files.items.add(new File([audio], "tone.wav", { type: "audio/wav" }));
+    (el as HTMLInputElement).files = files.files;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(page.locator('.library input[value="tone.wav"]')).toHaveCount(1);
+  for (const name of ["red.mp4", "blue.mp4", "tone.wav"])
+    await page
+      .locator("article")
+      .filter({ has: page.locator('input[value="' + name + '"]') })
+      .getByText("＋ タイムラインに追加")
+      .click();
+  const rows = page.locator(".layer-row");
+  await expect(rows).toHaveCount(3);
+  const blue = () =>
+    page
+      .locator(".area canvas")
+      .evaluate(
+        (el: HTMLCanvasElement) =>
+          el.getContext("2d")!.getImageData(160, 120, 1, 1).data[2],
+      );
+  await expect.poll(blue).toBeGreaterThan(200);
+  await rows.nth(1).getByLabel("映像を非表示").click();
+  await expect.poll(blue).toBeLessThan(50);
+  await expect(page.locator(".video-frame")).toHaveCount(1);
+  await rows.nth(2).getByLabel("映像を非表示").click();
+  await expect(page.locator(".video-frame")).toHaveCount(0);
+  await rows.nth(2).getByLabel("映像を非表示").click();
+  await expect(page.locator(".video-frame")).toHaveCount(1);
+  await rows.nth(1).getByLabel("映像を非表示").click();
+  const clip = rows.first().locator(".clip");
+  const box = (await clip.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + 16);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 50, box.y + 52);
+  await page.mouse.up();
+  await expect(rows.nth(1)).toContainText("tone.wav");
+  await expect(page.locator("footer output")).toContainText("1.50");
+  await rows.nth(1).getByLabel("ロック").click();
+  await page.keyboard.press("Delete");
+  await expect(rows).toHaveCount(3);
+  await page.reload();
+  await expect(rows.nth(1).getByLabel("ロック")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.screenshot({ path: testInfo.outputPath("layers.png") });
+  const download = page.waitForEvent("download", { timeout: 15000 });
+  await page.getByText("MP4 を書き出す").click();
+  await download;
+  const levels = await page.evaluate(async () => {
+    const ctx = new OfflineAudioContext(1, 48000, 48000);
+    const buffer = await ctx.decodeAudioData(
+      await (await fetch(document.querySelector("a")!.href)).arrayBuffer(),
+    );
+    const samples = buffer.getChannelData(0);
+    return [0.2, 0.8].map((t) =>
+      Math.max(
+        ...samples.slice(t * buffer.sampleRate, t * buffer.sampleRate + 1000),
+      ),
+    );
+  });
+  expect(levels[0]).toBeLessThan(0.01);
+  expect(levels[1]).toBeGreaterThan(0.1);
+});

@@ -48,6 +48,8 @@ export const item = (asset = "", name = "") => ({
 export type Item = ReturnType<typeof item>;
 export type Point = { t: number; x: number; y: number; down: boolean };
 export type Take = {
+  audioOnly?: boolean;
+  silent?: boolean;
   id: string;
   name: string;
   width: number;
@@ -58,6 +60,12 @@ export type Take = {
   created: number;
 };
 export type Clip = {
+  at: number;
+  hidden?: boolean;
+  muted?: boolean;
+  locked?: boolean;
+  volume: number;
+  opacity: number;
   id: string;
   take: string;
   start: number;
@@ -78,6 +86,7 @@ export function timeline(name: string) {
     name,
     project: {
       clips: [] as Clip[],
+      frame: null as number[] | null,
       bgm: {
         asset: "",
         name: "",
@@ -136,31 +145,45 @@ export const active = () => db.lines[db.index];
 export const project = () => active().project;
 export const take = (id: string) => db.takes.find((t) => t.id === id)!;
 export const length = (c: Clip) => (c.end - c.start) / c.speed;
-export const total = (clips = project().clips) =>
-  clips.reduce((s, c) => s + length(c), 0);
-export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(n, b));
-export function locate(t: number) {
-  let offset = 0;
-  for (const c of project().clips) {
-    if (t < offset + length(c) || c === project().clips.at(-1))
-      return {
-        c,
-        offset,
-        time: Math.min(c.end, c.start + (t - offset) * c.speed),
-      };
-    offset += length(c);
+for (const { project: p } of db.lines) {
+  let at = 0;
+  for (const c of p.clips) {
+    c.at ??= at;
+    c.volume ??= 1;
+    c.opacity ??= 1;
+    at = c.at + length(c);
   }
+  const first = p.clips[0] && take(p.clips[0].take);
+  if (!p.frame && first && !first.audioOnly)
+    p.frame = [first.width, first.height];
 }
-export const movie = (id: string) => "takes/" + id + ".mp4";
+export const frameSize = (p = project()) =>
+  p.frame ?? sizes[db.settings.aspect];
+export const total = (clips = project().clips) =>
+  clips.reduce((s, c) => Math.max(s, c.at + length(c)), 0);
+export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(n, b));
+export function layersAt(t: number, clips = project().clips) {
+  return clips
+    .filter((c) => t >= c.at && t < c.at + length(c))
+    .map((c) => ({ c, time: c.start + (t - c.at) * c.speed }));
+}
+export const movie = (id: string) =>
+  "takes/" + id + (take(id)?.audioOnly ? ".audio" : ".mp4");
 export const asset = (id: string) => file("assets/" + id);
-export const add = (t: Take) =>
-  project().clips.push({
+export function add(t: Take, at = total()) {
+  const p = project();
+  if (!t.audioOnly) p.frame ??= [t.width, t.height];
+  p.clips.unshift({
+    at,
+    volume: 1,
+    opacity: 1,
     id: uid(),
     take: t.id,
     start: 0,
     end: t.duration,
     speed: 1,
   });
+}
 export const ui = {
   busy: "",
   msg: "",
@@ -317,6 +340,7 @@ export function change(fn: () => void, key = "") {
   void persist();
 }
 export async function removeTake(id: string) {
+  const path = movie(id);
   db.takes = db.takes.filter((t) => t.id !== id);
   for (const l of db.lines)
     l.project.clips = l.project.clips.filter((c) => c.take !== id);
@@ -324,5 +348,5 @@ export async function removeTake(id: string) {
   ui.time = 0;
   ui.playing = false;
   await persist();
-  if (!dirty) await save(movie(id)).catch(notice);
+  if (!dirty) await save(path).catch(notice);
 }

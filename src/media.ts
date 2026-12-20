@@ -10,7 +10,7 @@ import {
   canEncodeAudio,
   Input,
   BlobSource,
-  MP4,
+  ALL_FORMATS,
   CanvasSink,
 } from "mediabunny";
 import { canvas, draw, prepare } from "./draw";
@@ -20,6 +20,10 @@ import {
   clamp,
   movie,
   length,
+  frameSize,
+  layersAt,
+  type Clip,
+  type Take,
   take,
   total,
   type Project,
@@ -240,17 +244,19 @@ async function mix(p: Project, d: number) {
     src.buffer = buffers.get(url)!;
     return src;
   }
-  let t = 0;
+
   const volume = ctx.createGain();
   volume.gain.value = p.gameVolume;
   volume.connect(ctx.destination);
   for (const c of p.clips) {
+    if (c.muted || take(c.take).silent || !c.volume) continue;
     const src = await source(file(movie(c.take)));
     src.playbackRate.value = c.speed;
-    src.connect(volume);
-    src.start(t, c.start);
-    t += length(c);
-    src.stop(t);
+    const g = ctx.createGain();
+    g.gain.value = c.volume;
+    src.connect(g).connect(take(c.take).audioOnly ? ctx.destination : volume);
+    src.start(c.at, c.start);
+    src.stop(c.at + length(c));
   }
   const b = p.bgm;
   if (b.asset) {
@@ -269,56 +275,131 @@ async function mix(p: Project, d: number) {
   }
   return ctx.startRendering();
 }
+
+export async function importMedia(f: File): Promise<Take> {
+  const input = new Input({ source: new BlobSource(f), formats: ALL_FORMATS });
+  try {
+    const video = await input.getPrimaryVideoTrack(),
+      audio = await input.getPrimaryAudioTrack(),
+      duration = await input.computeDuration();
+    if (
+      (!video && !audio) ||
+      !(duration > 0) ||
+      !Number.isFinite(duration) ||
+      (video && !(await video.canDecode()))
+    )
+      throw Error(
+        f.name + " — " + translate("読み込めない形式です", "Unsupported media"),
+      );
+    const id = uid();
+    let thumb = "";
+    if (video) {
+      const first = await new CanvasSink(video, { width: 160 }).getCanvas(
+        await video.getFirstTimestamp(),
+      );
+      if (first) {
+        const el = canvas(first.canvas.width, first.canvas.height);
+        el.getContext("2d")!.drawImage(first.canvas, 0, 0);
+        thumb = el.toDataURL();
+      }
+    }
+    await save("takes/" + id + (video ? ".mp4" : ".audio"), f);
+    return {
+      id,
+      name: f.name,
+      created: Date.now(),
+      duration,
+      width: video?.displayWidth ?? 0,
+      height: video?.displayHeight ?? 0,
+      points: [],
+      thumb,
+      audioOnly: !video,
+      silent: !audio,
+    };
+  } finally {
+    input.dispose();
+  }
+}
+
+async function* framesFor(
+  c: Clip,
+  fps: number,
+  count: number,
+  blob: Promise<Blob>,
+) {
+  const input = new Input({
+    source: new BlobSource(await blob),
+    formats: ALL_FORMATS,
+  });
+  try {
+    const track = (await input.getPrimaryVideoTrack())!,
+      origin = await track.getFirstTimestamp();
+    function* times() {
+      for (
+        let n = Math.floor(c.at * fps);
+        n < count && n / fps < c.at + length(c);
+        n++
+      ) {
+        if (n / fps >= c.at)
+          yield origin + c.start + (n / fps - c.at) * c.speed;
+      }
+    }
+    let last: CanvasImageSource | undefined;
+    for await (const frame of new CanvasSink(track).canvasesAtTimestamps(
+      times(),
+    )) {
+      last = frame?.canvas ?? last;
+      yield last;
+    }
+  } finally {
+    input.dispose();
+  }
+}
 export async function exportMovie(
   p: Project,
   name: string,
   progress: (n: number) => void,
 ) {
-  const first = take(p.clips[0].take),
+  const [w, h] = frameSize(p),
     { scale, fps, visual } = p,
     d = total(p.clips);
-  const out = canvas(first.width * scale, first.height * scale),
+  const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
+  const out = canvas(even(w), even(h)),
     enc = await encoder(out, fps, false);
   await prepare(visual);
-  let offset = 0,
-    n = 0;
-  const count = Math.ceil(d * fps - 1e-7);
-  for (const c of p.clips) {
-    const input = new Input({
-      source: new BlobSource(await (await fetch(file(movie(c.take)))).blob()),
-      formats: [MP4],
-    });
-    try {
-      const track = (await input.getPrimaryVideoTrack())!,
-        sink = new CanvasSink(track),
-        origin = await track.getFirstTimestamp();
-      const times: number[] = [];
-      for (let k = n; k < count && k / fps < offset + length(c) - 1e-9; k++)
-        times.push(origin + c.start + (k / fps - offset) * c.speed);
-      let previous: CanvasImageSource | undefined;
-      for await (const frame of sink.canvasesAtTimestamps(times)) {
-        const src = frame?.canvas ?? previous;
-        if (src) {
-          previous = src;
-          const info = take(c.take);
-          draw(
-            out,
-            src,
-            info.width,
-            info.height,
-            visual,
-            c.start + (n / fps - offset) * c.speed,
-            info.points,
-            scale,
+  const count = Math.ceil(d * fps - 1e-7),
+    streams = new Map<string, ReturnType<typeof framesFor>>(),
+    files = new Map<string, Promise<Blob>>();
+  try {
+    for (let n = 0; n < count; n++) {
+      const t = n / fps,
+        active = layersAt(t, p.clips),
+        frames = [];
+      for (const { c, time } of active) {
+        const info = take(c.take);
+        if (c.hidden || info.audioOnly || !c.opacity) continue;
+        if (!files.has(c.take))
+          files.set(
+            c.take,
+            fetch(file(movie(c.take))).then((r) => r.blob()),
           );
-        }
-        await enc.video.add(n / fps, 1 / fps);
-        progress(Math.floor((++n / count) * 95));
+        if (!streams.has(c.id))
+          streams.set(c.id, framesFor(c, fps, count, files.get(c.take)!));
+        const stream = streams.get(c.id)!;
+        const { value: source } = await stream.next();
+        if (source) frames.push({ ...info, time, source, opacity: c.opacity });
       }
-      offset += length(c);
-    } finally {
-      input.dispose();
+      draw(out, frames, visual, t, scale);
+      await enc.video.add(t, 1 / fps);
+      for (const { c } of active)
+        if ((n + 1) / fps >= c.at + length(c)) {
+          await streams.get(c.id)?.return(undefined);
+          streams.delete(c.id);
+        }
+      progress(Math.floor(((n + 1) / count) * 95));
     }
+  } finally {
+    for (const stream of streams.values()) await stream.return(undefined);
   }
   const blob = await enc.finish(await mix(p, d));
   return {

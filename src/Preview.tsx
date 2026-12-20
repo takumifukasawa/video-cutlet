@@ -11,7 +11,8 @@ import {
   clamp,
   config,
   db,
-  locate,
+  frameSize,
+  layersAt,
   movie,
   notice,
   persist,
@@ -81,6 +82,9 @@ function url() {
     u.searchParams.set(k, String(typeof v === "boolean" ? +v : v));
   return u.href;
 }
+function previewLayers(duration: number) {
+  return layersAt(ui.time === duration ? duration - 1e-8 : ui.time);
+}
 export function Preview({
   params,
   info,
@@ -96,8 +100,7 @@ export function Preview({
     [scale, setScale] = useState(0.25);
   const s = db.settings,
     v = project().visual;
-  const first = db.edit ? take(project().clips[0]?.take) : null;
-  const [w, h] = first ? [first.width, first.height] : sizes[s.aspect];
+  const [w, h] = db.edit ? frameSize() : sizes[s.aspect];
   const [x, y, a, b] = v.game,
     gw = Math.round((w * a) / 2) * 2,
     gh = Math.round((h * b) / 2) * 2;
@@ -212,12 +215,18 @@ export function Preview({
             const t = rec?.frame(point) ?? now;
             boxes.current = draw(
               view,
-              raw,
-              width,
-              height,
+              [
+                {
+                  source: raw,
+                  width,
+                  height,
+                  opacity: 1,
+                  time: t,
+                  points: rec?.points ?? trail,
+                },
+              ],
               project().visual,
               t,
-              rec?.points ?? trail,
               1,
               ui.placing,
             );
@@ -282,22 +291,28 @@ export function Preview({
             };
           }}
         />
-        {db.edit && first && !ui.placing && !ui.playing && !ui.busy && (
-          <Transform
-            key={active().id}
-            value={v}
-            width={w * scale}
-            height={h * scale}
-            labels={{
-              move: translate("動画を移動", "Move video"),
-              scale: translate("拡大縮小", "Scale video"),
-              rotate: translate("回転", "Rotate video"),
-            }}
-            onChange={(next) =>
-              change(() => Object.assign(v, next), "video-transform")
-            }
-          />
-        )}
+        {db.edit &&
+          !ui.placing &&
+          !ui.playing &&
+          !ui.busy &&
+          previewLayers(total()).some(
+            ({ c }) => !c.hidden && c.opacity > 0 && !take(c.take).audioOnly,
+          ) && (
+            <Transform
+              key={active().id}
+              value={v}
+              width={w * scale}
+              height={h * scale}
+              labels={{
+                move: translate("動画を移動", "Move video"),
+                scale: translate("拡大縮小", "Scale video"),
+                rotate: translate("回転", "Rotate video"),
+              }}
+              onChange={(next) =>
+                change(() => Object.assign(v, next), "video-transform")
+              }
+            />
+          )}
         {!db.edit && (
           <iframe
             title={translate("ゲーム", "Game")}
@@ -324,97 +339,75 @@ function playback(
 ) {
   const videos = new Map<string, HTMLVideoElement>(),
     music = new Audio();
-  let current: HTMLVideoElement | undefined,
-    raf = 0,
-    last = -1,
-    clip = "",
-    wasPlaying = false,
-    song = "",
-    expected = 0;
+  let raf = 0,
+    last = 0,
+    song = "";
   function tick() {
     raf = requestAnimationFrame(tick);
     const p = project(),
       b = p.bgm,
-      d = total();
-    if (!ui.playing) {
-      current?.pause();
+      d = total(),
+      now = performance.now();
+    if (!ui.playing || ui.busy || !d) {
+      last = 0;
       music.pause();
+      videos.forEach((v) => v.pause());
     }
     if (ui.busy) return;
-    if (!d) {
-      boxes([]);
-      last = -1;
-      wasPlaying = false;
-      out.getContext("2d")!.clearRect(0, 0, out.width, out.height);
-      ui.playing = false;
-      return;
-    }
-    if (ui.playing && wasPlaying && current && !current.seeking) {
-      const prev = locate(ui.time);
-      if (prev && prev.c.id === clip) {
-        ui.time = Math.min(
-          d,
-          prev.offset +
-            ((current.ended ? prev.c.end : current.currentTime) -
-              prev.c.start) /
-              prev.c.speed,
-        );
-        if (ui.time >= d) {
-          ui.time = d;
-          ui.playing = false;
-          current.pause();
-          music.pause();
-        }
-        render();
+    if (!d) ui.playing = false;
+    if (ui.playing && last) {
+      ui.time = Math.min(d, ui.time + (now - last) / 1000);
+      if (ui.time >= d) {
+        ui.playing = false;
+        music.pause();
       }
+      render();
     }
-    const { c, time } = locate(ui.time)!;
-    if (!videos.has(c.take)) {
-      const video = document.createElement("video");
-      video.src = file(movie(c.take));
-      video.preservesPitch = false;
-      videos.set(c.take, video);
-    }
-    const video = videos.get(c.take)!;
-    if (current !== video) {
-      current?.pause();
-      current = video;
-      last = -1;
-    }
-    if (video.readyState < 1) return;
-    video.playbackRate = Math.max(0.0625, c.speed);
-    video.volume = p.gameVolume;
-    if (
-      last < 0 ||
-      (!ui.playing && time !== last) ||
-      (!wasPlaying && ui.playing) ||
-      clip !== c.id ||
-      Math.abs(time - expected) > 0.15
-    ) {
+    last = ui.playing ? now : 0;
+    const active = previewLayers(d);
+    for (const [id, v] of videos)
+      if (!active.some(({ c }) => c.id === id)) {
+        v.pause();
+        v.onerror = null;
+        v.removeAttribute("src");
+        v.load();
+        videos.delete(id);
+      }
+    const frames = [];
+    for (const { c, time } of active) {
+      const info = take(c.take);
+      let video = videos.get(c.id);
+      if (!video) {
+        video = document.createElement("video");
+        video.preload = "auto";
+        video.onerror = () => notice(video?.error?.message);
+        video.src = file(movie(c.take));
+        video.preservesPitch = false;
+        videos.set(c.id, video);
+      }
+      if (!ui.playing) video.pause();
+      if (video.readyState < 1) continue;
+      video.playbackRate = c.speed;
+      video.volume = c.muted
+        ? 0
+        : c.volume * (info.audioOnly ? 1 : p.gameVolume);
+      const target = Math.min(time, Math.max(0, video.duration - 0.001));
       if (
-        (!ui.playing ||
-          video.ended ||
-          Math.abs(video.currentTime - time) > 0.02) &&
-        (!ui.playing || !video.seeking)
+        !video.seeking &&
+        Math.abs(video.currentTime - target) > (ui.playing ? 0.08 : 0.0001)
       )
-        video.currentTime = Math.min(time, Math.max(0, video.duration - 0.001));
+        video.currentTime = target;
+      if (ui.playing && video.paused && !video.ended)
+        void video.play().catch(() => {});
+      if (!c.hidden && !info.audioOnly && c.opacity && video.readyState >= 2)
+        frames.push({ ...info, source: video, time, opacity: c.opacity });
     }
-    last = time;
-    expected = time;
-    clip = c.id;
     if (song !== b.asset) {
       music.pause();
       song = b.asset;
       if (song) music.src = asset(song);
     }
-    if (video.seeking || video.readyState < 2) {
-      wasPlaying = false;
-      music.pause();
-      return;
-    }
-    wasPlaying = ui.playing;
     if (ui.playing) {
-      if (video.paused && !video.ended) void video.play().catch(() => {});
       if (song && music.duration) {
         music.loop = b.loop;
         music.volume = gain(b, ui.time, d);
@@ -427,20 +420,7 @@ function playback(
         } else music.pause();
       }
     }
-    const info = take(c.take);
-    boxes(
-      draw(
-        out,
-        video,
-        info.width,
-        info.height,
-        p.visual,
-        time,
-        info.points,
-        1,
-        ui.placing,
-      ),
-    );
+    boxes(draw(out, frames, p.visual, ui.time, 1, ui.placing));
   }
   tick();
   return () => {

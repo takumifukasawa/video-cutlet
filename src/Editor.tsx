@@ -24,11 +24,32 @@ import {
 } from "./model";
 import { Confirm, field, Panel, Upload } from "./Controls";
 import { duplicate, play, seek, split } from "./keys";
-import { exportMovie } from "./media";
+import { exportMovie, importMedia } from "./media";
 import { Visual } from "./Visual";
 export function Library() {
   return (
     <aside className="library">
+      <label className="btn">
+        {translate("＋ 動画・音声を読み込む", "＋ Import video / audio")}
+        <input
+          type="file"
+          multiple
+          hidden
+          accept="video/mp4,audio/*"
+          onChange={async (e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            for (const f of files) {
+              try {
+                db.takes.unshift(await importMedia(f));
+                await persist();
+              } catch (error) {
+                notice(error);
+              }
+            }
+          }}
+        />
+      </label>
       {!db.takes.length && (
         <p>
           {translate(
@@ -39,7 +60,7 @@ export function Library() {
       )}
       {db.takes.map((t) => (
         <article key={t.id}>
-          <img src={t.thumb} />
+          {t.thumb ? <img src={t.thumb} /> : <strong>♫</strong>}
           <input
             aria-label={translate("テイク名", "Take name")}
             value={t.name}
@@ -48,7 +69,10 @@ export function Library() {
             }}
           />
           <small>
-            {t.duration.toFixed(2)} {translate("秒", "s")}　{t.width}×{t.height}
+            {t.duration.toFixed(2)} {translate("秒", "s")}　
+            {t.audioOnly
+              ? translate("音声", "Audio")
+              : t.width + "×" + t.height}
           </small>
           <small>
             {db.lines
@@ -63,8 +87,8 @@ export function Library() {
             <button
               onClick={() =>
                 change(() => {
-                  add(t);
-                  ui.clip = project().clips.at(-1)!.id;
+                  add(t, ui.time);
+                  ui.clip = project().clips[0].id;
                 })
               }
             >
@@ -251,6 +275,18 @@ function Speed({ c }: { c: Clip }) {
   return (
     <Panel title={translate("クリップ", "Clip")}>
       <RangeField
+        label={translate("配置位置（秒）", "Layer start (s)")}
+        min={0}
+        step={0.01}
+        value={c.at}
+        onChange={(value) =>
+          change(() => (c.at = Math.max(0, value)), c.id + "-at")
+        }
+      />
+      {field(c).range("volume", translate("音量", "Volume"))}
+      {!take(c.take).audioOnly &&
+        field(c).range("opacity", translate("不透明度", "Opacity"))}
+      <RangeField
         key={c.id}
         label={translate("再生速度", "Speed")}
         min={0.1}
@@ -278,13 +314,14 @@ export function Editor() {
   return (
     <aside>
       <Lines />
-      {c && <Speed key={c.id} c={c} />}
+      {c && !c.locked && <Speed key={c.id} c={c} />}
       <Export />
       <Sound />
       <Visual />
     </aside>
   );
 }
+const gutter = 184;
 export function Tracks() {
   const { clips, bgm } = project(),
     d = total(),
@@ -294,20 +331,25 @@ export function Tracks() {
     const el = scroll.current!,
       x = ui.time * z;
     if (x < el.scrollLeft + 40) el.scrollLeft = x - 40;
-    if (x > el.scrollLeft + el.clientWidth - 40)
-      el.scrollLeft = x - el.clientWidth + 40;
+    if (x > el.scrollLeft + el.clientWidth - gutter - 40)
+      el.scrollLeft = x - el.clientWidth + gutter + 40;
   }, [ui.time, z]);
   function drag(e: PointerEvent<HTMLDivElement>) {
     const el = e.currentTarget,
       target = e.target as HTMLElement;
+    if (target.closest(".layer-label")) return;
     const c = clips.find(
         (c) => c.id === target.closest("[data-id]")?.getAttribute("data-id"),
       ),
       edge = target.dataset.edge;
+    const row = c ? clips.indexOf(c) : 0,
+      height =
+        target.closest(".layer-row")?.getBoundingClientRect().height ?? 1;
     const origin = e.clientX,
       old = c && { ...c },
       key = uid();
-    const time = (x: number) => (x - el.getBoundingClientRect().left) / z;
+    const time = (x: number) =>
+      (x - el.getBoundingClientRect().left - gutter) / z;
     let moved = false;
     ui.playing = false;
     if (c) {
@@ -317,30 +359,34 @@ export function Tracks() {
     el.setPointerCapture(e.pointerId);
     el.onpointermove = (m) => {
       if (!el.hasPointerCapture(m.pointerId)) return;
-      if (!c || !old) return seek(time(m.clientX));
+      if (!c || !old || c.locked) return seek(time(m.clientX));
       const dx = m.clientX - origin;
-      if (!moved && Math.abs(dx) < 3) return;
+      const dy = m.clientY - e.clientY;
+      if (!moved && Math.hypot(dx, dy) < 3) return;
       moved = true;
       change(() => {
-        if (edge === "left")
+        if (edge === "left") {
           c.start = clamp(
             old.start + (dx / z) * c.speed,
-            0,
-            Math.max(0, c.end - 0.1),
+            Math.max(0, old.start - old.at * c.speed),
+            Math.max(old.start, c.end - 0.05),
           );
-        else if (edge === "right")
+          c.at = Math.max(0, old.at + (c.start - old.start) / c.speed);
+        } else if (edge === "right")
           c.end = clamp(
             old.end + (dx / z) * c.speed,
-            c.start + 0.1,
+            Math.min(old.end, c.start + 0.05),
             take(c.take).duration,
           );
         else {
-          const pos = time(m.clientX);
-          const index = clips.findIndex(
-            (_, i) => total(clips.slice(0, i + 1)) > pos,
+          const index = clamp(
+            row + Math.round(dy / height),
+            0,
+            clips.length - 1,
           );
+          c.at = Math.max(0, old.at + (Math.abs(dx) < 3 ? 0 : dx / z));
           clips.splice(clips.indexOf(c), 1);
-          clips.splice(index < 0 ? clips.length : index, 0, c);
+          clips.splice(index, 0, c);
         }
       }, key);
     };
@@ -394,38 +440,91 @@ export function Tracks() {
       <div ref={scroll} className="scroll">
         <div
           className="track"
-          style={{ width: d * z + 80 }}
+          style={{ width: gutter + d * z + 80 }}
           onPointerDown={drag}
         >
           <div className="ruler">
+            <div className="layer-label">{translate("レイヤー", "Layers")}</div>
             {Array.from({ length: Math.floor(d / step) + 1 }, (_, i) => (
-              <small key={i} style={{ left: i * step * z }}>
+              <small key={i} style={{ left: gutter + i * step * z }}>
                 {i * step}s
               </small>
             ))}
           </div>
-          <div className="clips">
-            {clips.map((c) => (
+          {clips.map((c, index) => {
+            const info = take(c.take);
+            function toggle(
+              key: "hidden" | "muted" | "locked",
+              label: string,
+              icon: string,
+            ) {
+              return (
+                <button
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={!!c[key]}
+                  disabled={key !== "locked" && c.locked}
+                  onClick={() => change(() => (c[key] = !c[key]))}
+                >
+                  {icon}
+                </button>
+              );
+            }
+            return (
               <div
-                data-id={c.id}
-                className={"clip " + (c.id === ui.clip ? "chosen" : "")}
                 key={c.id}
-                style={{ width: length(c) * z }}
+                className={"layer-row" + (ui.clip === c.id ? " selected" : "")}
               >
-                <i data-edge="left" />
-                <img src={take(c.take).thumb} />
-                <span>
-                  {take(c.take).name}
-                  <br />×{c.speed}　{length(c).toFixed(2)}s
-                </span>
-                <i data-edge="right" />
+                <div className="layer-label">
+                  {info.audioOnly ? (
+                    <span>♫</span>
+                  ) : (
+                    toggle(
+                      "hidden",
+                      translate("映像を非表示", "Hide video"),
+                      c.hidden ? "○" : "◉",
+                    )
+                  )}
+                  {toggle("muted", translate("ミュート", "Mute"), "M")}
+                  {toggle("locked", translate("ロック", "Lock"), "L")}
+                  <button
+                    className="layer-name"
+                    title={info.name}
+                    onClick={() => {
+                      ui.clip = c.id;
+                      render();
+                    }}
+                  >
+                    {index + 1}　{info.name}
+                  </button>
+                </div>
+                <div
+                  data-id={c.id}
+                  className={
+                    "clip " +
+                    (info.audioOnly ? "audio " : "") +
+                    (c.id === ui.clip ? "chosen " : "") +
+                    (c.locked ? "locked" : "")
+                  }
+                  style={{ left: gutter + c.at * z, width: length(c) * z }}
+                >
+                  <i data-edge="left" />
+                  {info.thumb && <img draggable={false} src={info.thumb} />}
+                  <span>
+                    {info.audioOnly ? "♫ " : ""}
+                    {info.name}　×{c.speed}　{length(c).toFixed(2)}s
+                  </span>
+                  <i data-edge="right" />
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="sound" style={{ width: bgm.asset ? d * z : "100%" }}>
-            {bgm.asset ? "♫ " + bgm.name : "BGM"}
-          </div>
-          <b style={{ left: ui.time * z }} />
+            );
+          })}
+          {bgm.asset && (
+            <div className="sound" style={{ marginLeft: gutter, width: d * z }}>
+              ♫ {bgm.name}
+            </div>
+          )}
+          <b style={{ left: gutter + ui.time * z }} />
         </div>
       </div>
     </footer>

@@ -2,7 +2,7 @@ import {
   change,
   clamp,
   db,
-  locate,
+  layersAt,
   project,
   render,
   total,
@@ -29,12 +29,14 @@ export function stage(n: number) {
 import { config } from "./model";
 const configured = () => config.stage && !ui.busy;
 export function split() {
-  const hit = locate(ui.time);
+  const hit = layersAt(ui.time).find(
+    ({ c }) => !c.locked && (!ui.clip || ui.clip === c.id),
+  );
   if (!hit || Math.min(hit.time - hit.c.start, hit.c.end - hit.time) < 0.05)
     return;
   change(() => {
     const { c, time } = hit,
-      r = { ...c, start: time, id: uid() };
+      r = { ...c, at: ui.time, start: time, id: uid() };
     c.end = time;
     project().clips.splice(project().clips.indexOf(c) + 1, 0, r);
     ui.clip = r.id;
@@ -43,10 +45,12 @@ export function split() {
 export function duplicate(remove = false) {
   const list = project().clips,
     i = list.findIndex((c) => c.id === ui.clip);
-  if (i < 0) return;
+  if (i < 0 || list[i].locked) return;
   change(() => {
-    if (remove) list.splice(i, 1);
-    else list.splice(i + 1, 0, { ...list[i], id: (ui.clip = uid()) });
+    if (remove) {
+      list.splice(i, 1);
+      ui.clip = "";
+    } else list.splice(i, 0, { ...list[i], id: (ui.clip = uid()) });
     ui.playing = false;
   });
 }
