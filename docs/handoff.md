@@ -14,7 +14,7 @@
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
 | 入力 UI | Steel と Copper に合わせて入力部品・候補一覧・スクロールバーを変更。色指定は RGB と HEX に対応 | [決定 0004](decisions/0004-controls.md) と `studio.spec.ts` |
 | UI の共通化 | [デザインガイド](http://127.0.0.1:4173/__studio/design.html) →「表示密度」と「見本の言語」で比較できる。変更はガイド内に限定 | [デザインガイド](design.md) と `studio.spec.ts:328` の表示密度テスト |
-| agent-harness | 導入済みの 2.8.1 とローカルの配布元 2.14.0 にバージョン差がある。自動的な更新は行っていない。Git hook は有効。Codex の deny hook は未信頼 | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
+| agent-harness | 2.14.0 に更新済み。Git hook は有効。Codex の deny hook は未信頼 | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
 | 音声と起動 | 効果音の間隔に乱れあり。macOS の起動用アプリは作成済みで Finder からの動作は未確認 | [検証課題](tech-debt.md) |
 
 ## NEXT
