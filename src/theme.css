@@ -1,6 +1,7 @@
 :root {
   --header-height: 44px;
   --pane-height: 26px;
+  --control-height: 24px;
   --text-body: 12px;
   --text-small: 11px;
   --space-inline: 5px;
@@ -16,6 +17,7 @@
 :root[data-density="compact"] {
   --header-height: 36px;
   --pane-height: 22px;
+  --control-height: 20px;
   --text-body: 11px;
   --text-small: 10px;
   --space-inline: 4px;
@@ -30,6 +32,7 @@
 :root[data-density="comfortable"] {
   --header-height: 52px;
   --pane-height: 30px;
+  --control-height: 28px;
   --text-body: 13px;
   --text-small: 12px;
   --space-inline: 7px;

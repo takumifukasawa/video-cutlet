@@ -127,3 +127,25 @@ body.guide {
   background: var(--raised);
   font-weight: 600;
 }
+.comparison-title {
+  padding: 10px 11px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.comparison .examples {
+  gap: 12px;
+}
+.comparison h2 label {
+  font-size: var(--text-body);
+  font-weight: 400;
+}
+.trial {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-row) 12px;
+  padding: var(--section-padding);
+}
+.trial > button {
+  justify-self: start;
+}

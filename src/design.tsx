@@ -4,6 +4,8 @@ import { Brand } from "./Brand";
 import { CheckField, ColorField, RangeField, SelectField } from "./Inputs";
 import "./theme.css";
 import "./style.css";
+import { createTheme, themeToCssVars, NumberField, Switch } from "vernia-ui";
+import "vernia-ui/styles.css";
 import "./design.css";
 
 const colors = {
@@ -133,6 +135,89 @@ function Samples({ english }: { english: boolean }) {
     </>
   );
 }
+function AudioComparison({
+  english,
+  token,
+}: {
+  english: boolean;
+  token: (key: string) => string;
+}) {
+  const [volume, setVolume] = useState(75);
+  const [effects, setEffects] = useState(true);
+  const [disabled, setDisabled] = useState(false);
+  const level = {
+    label: english ? "Volume" : "音量",
+    value: volume,
+    onChange: setVolume,
+    disabled,
+  };
+  const toggle = {
+    label: english ? "Sound effects" : "効果音",
+    value: effects,
+    onChange: setEffects,
+    disabled,
+  };
+  const bounds = { min: 0, max: 100, step: 1 };
+  const theme = createTheme({
+    accent: token("accent"),
+    greys: {
+      panel: token("panel"),
+      input: token("field"),
+      control: token("raised"),
+      border: token("line"),
+      inputHover: token("raised"),
+      controlHover: token("line"),
+    },
+    text: { primary: token("ink"), muted: token("muted") },
+    status: { error: token("error") },
+    font: {
+      family: getComputedStyle(document.documentElement).fontFamily,
+      size: parseFloat(token("text-body")),
+    },
+    controlHeight: parseFloat(token("control-height")),
+    radius: parseFloat(token("radius-control")),
+  });
+  return (
+    <div className="comparison" id="comparison">
+      <h2>
+        音声の操作を比較
+        <CheckField
+          label="無効状態を表示"
+          value={disabled}
+          onChange={setDisabled}
+        />
+      </h2>
+      <div className="examples" lang={english ? "en" : "ja"}>
+        <div role="group" aria-label="現行" className="sample">
+          <div className="comparison-title">Video Cutlet</div>
+          <section>
+            <RangeField {...level} {...bounds} display={volume + "%"} />
+            <CheckField {...toggle} />
+          </section>
+        </div>
+        <div role="group" aria-label="試作" className="sample">
+          <div className="comparison-title">vernia-ui</div>
+          <div
+            className="vn trial"
+            style={{ ...themeToCssVars(theme), color: token("ink") }}
+          >
+            <span>{level.label}</span>
+            <NumberField
+              {...level}
+              spec={{ ...bounds, snap: 5, precision: 0, unit: "%" }}
+            />
+            <span>{toggle.label}</span>
+            <Switch {...toggle} />
+          </div>
+        </div>
+      </div>
+      <p>
+        左右の値は連動します。試作の音量を左右にドラッグし、ドラッグ中に下へ移動すると細かく調整できます。
+      </p>
+    </div>
+  );
+}
+
 function Guide() {
   const [density, setDensity] = useState("Standard");
   const [english, setEnglish] = useState(false);
@@ -161,7 +246,10 @@ function Guide() {
         ))}
       </header>
       <main>
-        <h1>デザインガイド</h1>
+        <div className="guide-switches">
+          <h1>デザインガイド</h1>
+          <button onClick={() => reset(version + 1)}>初期値に戻す</button>
+        </div>
         <p>
           録画と編集で使う共通部品を実寸で確認できます。ここでの変更はプロジェクトや設定に保存されません。
         </p>
@@ -196,6 +284,7 @@ function Guide() {
             ))}
           </div>
         </div>
+        <AudioComparison key={version} english={english} token={token} />
         <h2>配色</h2>
         <div className="palette">
           {Object.entries(colors).map(([key, title]) => (
@@ -208,10 +297,7 @@ function Guide() {
         </div>
         <div className="examples">
           <div>
-            <h2>
-              操作見本{" "}
-              <button onClick={() => reset(version + 1)}>初期値に戻す</button>
-            </h2>
+            <h2>操作見本</h2>
             <div className="sample" lang={english ? "en" : "ja"}>
               <div className="sample-title">
                 {english ? "Inspector" : "インスペクター"}

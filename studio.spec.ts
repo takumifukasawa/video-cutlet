@@ -338,6 +338,8 @@ test("ガイドの表示密度と英語見本を切り替えても入力値を�
   ] as const) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     const field = page.getByLabel("Video name");
+    const trial = page.getByRole("spinbutton", { name: "Volume" });
+    await expect(trial).toHaveCSS("height", height + "px");
     await expect(field).toHaveValue("Demo");
     await expect(field).toHaveCSS("font-size", font + "px");
     await expect(page.locator("header")).toHaveCSS("height", header + "px");
@@ -351,4 +353,31 @@ test("ガイドの表示密度と英語見本を切り替えても入力値を�
       fullPage: true,
     });
   }
+});
+
+test("音声の現行と試作で値を共有し、無効状態と初期化を確認する", async ({
+  page,
+}, testInfo) => {
+  await page.goto("./design.html");
+  const live = page.getByRole("group", { name: "現行" });
+  const trial = page.getByRole("group", { name: "試作" });
+  const volume = trial.getByRole("spinbutton");
+  const toggle = trial.getByRole("switch");
+  await live.getByRole("slider").press("ArrowRight");
+  await expect(volume).toHaveAttribute("aria-valuenow", "76");
+  await toggle.click();
+  await expect(live.getByRole("checkbox")).not.toBeChecked();
+  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("button", { name: "Copper" }).click();
+  await expect(volume).toHaveAccessibleName("Volume");
+  await expect(volume).toHaveAttribute("aria-valuenow", "76");
+  await page.getByLabel("無効状態を表示").check();
+  await expect(toggle).toBeDisabled();
+  await expect(live.getByRole("slider")).toBeDisabled();
+  await page.getByRole("button", { name: "初期値に戻す" }).click();
+  await expect(toggle).toBeChecked();
+  await expect(volume).toHaveAttribute("aria-valuenow", "75");
+  await page
+    .locator("#comparison")
+    .screenshot({ path: testInfo.outputPath("comparison.png") });
 });
