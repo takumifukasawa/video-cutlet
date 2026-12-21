@@ -4,6 +4,8 @@
 
 ## 現在地
 
+vernia-ui を 0.3.6 に固定した。RGB の R が矢印キーと増減ボタンで 1 ずつ変わることを Chrome で確認した（package.json、studio.spec.ts「独自の選択メニューと色入力」）。
+
 変形枠は青い細線、白い四隅、中心の十字に変更。画面プリセットは「全面」のみ。音源はテイク一覧から追加し、既存 BGM の設定は維持する。
 
 入力 UI とデザインガイドの変更は `c48aa8b` まで main に取り込み済み。`takumifukasawa/custom-ui-overhaul` の worktree に未 commit の変更はなく、同じ変更を再度 merge する必要はない。新しい clone では `npm ci` と `harness install` で依存と配布物を復元する。

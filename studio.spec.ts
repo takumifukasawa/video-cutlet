@@ -298,6 +298,10 @@ test("独自の選択メニューと色入力", async ({ page }, testInfo) => {
     .getByRole("spinbutton", { name: "R", exact: true })
     .press("ArrowUp");
   await expect(color).toHaveText("#133456");
+  await picker.locator('button.vn-num-step[data-side="dec"]').first().click();
+  await expect(color).toHaveText("#123456");
+  await picker.locator('button.vn-num-step[data-side="inc"]').first().click();
+  await expect(color).toHaveText("#133456");
   await page.screenshot({ path: testInfo.outputPath("colors.png") });
   await hex.fill("xyz");
   await hex.press("Enter");
