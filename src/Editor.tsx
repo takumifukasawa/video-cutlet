@@ -1,3 +1,4 @@
+import { snapAt } from "./snap";
 import { RangeField, Slider, SelectField } from "./Inputs";
 import { translate } from "./preferences";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
@@ -348,6 +349,12 @@ export function Tracks() {
     const origin = e.clientX,
       old = c && { ...c },
       key = uid();
+    const edges =
+      c && !edge
+        ? clips
+            .filter((other) => other !== c)
+            .flatMap((other) => [other.at, other.at + length(other)])
+        : [];
     const time = (x: number) =>
       (x - el.getBoundingClientRect().left - gutter) / z;
     let moved = false;
@@ -384,7 +391,13 @@ export function Tracks() {
             0,
             clips.length - 1,
           );
-          c.at = Math.max(0, old.at + (Math.abs(dx) < 3 ? 0 : dx / z));
+          const at = Math.max(0, old.at + dx / z);
+          c.at =
+            Math.abs(dx) < 3
+              ? old.at
+              : m.shiftKey
+                ? snapAt(at, length(old), edges, z)
+                : at;
           clips.splice(clips.indexOf(c), 1);
           clips.splice(index, 0, c);
         }

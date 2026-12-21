@@ -1,3 +1,4 @@
+import { snapAt } from "./snap";
 import { Transform, type TransformValue } from "./Transform";
 import { useState, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -317,6 +318,7 @@ function Guide() {
             <p>本文の行高は 1.35、ボタンは 1.25。見出しは太さで区別します。</p>
           </div>
         </div>
+        <SnapComparison />
         <TransformComparison />
       </main>
     </>
@@ -366,6 +368,29 @@ function TransformComparison() {
           labels={{ move: "移動", scale: "拡大縮小", rotate: "回転" }}
         />
       </div>
+    </div>
+  );
+}
+
+function SnapComparison() {
+  const [x, setX] = useState(95);
+  return (
+    <div className="transform-demo">
+      <h2>クリップの移動</h2>
+      <p>
+        幅 40px のクリップを動かして、100〜180px のクリップの両端に合わせます。
+      </p>
+      <RangeField
+        label="左端 (px)"
+        min={0}
+        max={200}
+        step={1}
+        value={x}
+        onChange={setX}
+      />
+      <p>
+        通常 {x}px ／ Shift {snapAt(x, 40, [100, 180], 1)}px
+      </p>
     </div>
   );
 }

@@ -586,6 +586,22 @@ test("レイヤーの重なり・移動・音声とロックを保存して書�
   await rows.nth(1).getByLabel("映像を非表示").click();
   const clip = rows.first().locator(".clip");
   const box = (await clip.boundingBox())!;
+  const video = (await rows.nth(1).locator(".clip").boundingBox())!;
+  const back = (await rows.nth(2).locator(".clip").boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + 16);
+  await page.mouse.down();
+  await page.keyboard.down("Shift");
+  const end = Math.max(video.x + video.width, back.x + back.width);
+  await page.mouse.move(end + 25, box.y + 16);
+  expect((await clip.boundingBox())!.x).toBeCloseTo(end, 0);
+  await page.mouse.move(end + 32, box.y + 16);
+  expect((await clip.boundingBox())!.x).toBeCloseTo(Math.floor(end) + 12, 0);
+  await page.keyboard.up("Shift");
+  await page.mouse.move(end + 25, box.y + 16);
+  expect((await clip.boundingBox())!.x).toBeCloseTo(Math.floor(end) + 5, 0);
+  await page.mouse.up();
+  await page.keyboard.press("Control+z");
+  expect((await clip.boundingBox())!.x).toBeCloseTo(box.x, 0);
   await page.mouse.move(box.x + 20, box.y + 16);
   await page.mouse.down();
   await page.mouse.move(box.x + 50, box.y + 52);
@@ -618,4 +634,13 @@ test("レイヤーの重なり・移動・音声とロックを保存して書�
   });
   expect(levels[0]).toBeLessThan(0.01);
   expect(levels[1]).toBeGreaterThan(0.1);
+});
+
+test("Shift 移動は両端の最短距離と表示倍率を使い、負の開始位置を避ける", async () => {
+  const { snapAt } = await import("./src/snap");
+  expect(snapAt(1.05, 1, [2, 4], 100)).toBe(1);
+  expect(snapAt(2.94, 1, [2, 4], 100)).toBe(3);
+  expect(snapAt(2.05, 1, [2, 4], 200)).toBe(2.05);
+  expect(snapAt(2.05, 1, [2, 2.07], 100)).toBe(2.07);
+  expect(snapAt(0.01, 1, [0.99], 100)).toBe(0.01);
 });
