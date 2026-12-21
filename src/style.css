@@ -259,6 +259,14 @@ article button {
   width: 100%;
   text-align: center;
 }
+.play-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.play-toggle > span {
+  grid-area: 1 / 1;
+}
 footer {
   background: var(--panel);
   border-top: 1px solid var(--line);

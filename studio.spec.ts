@@ -97,9 +97,20 @@ test("デモの録画・再読込・編集・書き出し", async ({ page }, tes
   await expect(takeName).toHaveValue("収録 A");
   await page.keyboard.press("Control+y");
   await expect(overlay).toHaveValue("今すぐプレイ");
-  await page.getByText("▶ 再生").click();
+  const playback = page.locator("footer > div").first();
+  const layout = () =>
+    playback.locator("button, output, input").evaluateAll((elements) =>
+      elements.map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    );
+  const beforePlay = await layout();
+  await page.getByRole("button", { name: "▶ 再生", exact: true }).click();
   await page.waitForTimeout(500);
-  await page.getByText("Ⅱ 停止").click();
+  expect(await layout()).toEqual(beforePlay);
+  await page.getByRole("button", { name: "Ⅱ 停止", exact: true }).click();
+  expect(await layout()).toEqual(beforePlay);
   await page.screenshot({ path: testInfo.outputPath("edit.png") });
   const download = page.waitForEvent("download", { timeout: 45000 });
   await page.getByText("MP4 を書き出す").click();

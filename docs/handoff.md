@@ -12,6 +12,7 @@
 
 | 項目 | 状態 | 出典 |
 |---|---|---|
+| 再生ボタン | 再生・停止の両ラベルを同じグリッドに重ね、言語ごとに長い方の幅を確保。切り替えても時刻とシークバーが移動しない | src/Editor.tsx、src/style.css、studio.spec.ts |
 | レイヤー | 録画・外部 MP4・音声を個別に配置。最初の映像のサイズを保持し、重なり順を変えても出力寸法が変わらない | src/model.ts、src/media.ts、studio.spec.ts |
 | 動画の直接操作 | 編集の停止中に移動・等比拡大縮小・回転できる。タイムライン全体に適用 | [決定 0007](decisions/0007-transform.md) と studio.spec.ts |
 | main の変更 | 入力 UI の変更を含む。未追跡の `.task-board/tasks.json` では「input周りの刷新」が doing のまま。Git の取り込み状況とは別に扱う | `git status --short -uall` と `git worktree list`、`git log --oneline -10` |

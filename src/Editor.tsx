@@ -399,10 +399,13 @@ export function Tracks() {
   return (
     <footer>
       <div>
-        <button onClick={play}>
-          {ui.playing
-            ? translate("Ⅱ 停止", "Ⅱ Pause")
-            : translate("▶ 再生", "▶ Play")}
+        <button className="play-toggle" onClick={play}>
+          <span style={{ visibility: ui.playing ? "hidden" : "visible" }}>
+            {translate("▶ 再生", "▶ Play")}
+          </span>
+          <span style={{ visibility: ui.playing ? "visible" : "hidden" }}>
+            {translate("Ⅱ 停止", "Ⅱ Pause")}
+          </span>
         </button>
         <output>
           {ui.time.toFixed(2)} / {d.toFixed(2)} s
