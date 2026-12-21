@@ -34,6 +34,11 @@ test("デモの録画・再読込・編集・書き出し", async ({ page }, tes
   }
   await drag(".video-frame", -35, 25);
   expect((await frame.boundingBox())!.x).toBeCloseTo(bounds.x - 35, 0);
+  const transform = page.locator(".video-transform");
+  await page.mouse.move(0, 0);
+  await expect(transform).toHaveCSS("opacity", "1");
+  await page.locator("footer output").click();
+  await expect(transform).toHaveCSS("opacity", "0");
   await page.keyboard.press("Control+z");
   await expect(frame).toHaveCSS("left", "0px");
   await page.mouse.move(bounds.x + 20, centerY);
@@ -50,14 +55,26 @@ test("デモの録画・再読込・編集・書き出し", async ({ page }, tes
   await page.keyboard.press("Control+z");
   await drag(".video-transform .scale", 50, 60);
   expect((await frame.boundingBox())!.width).toBeLessThan(bounds.width);
-  const rotate = (await page
-    .locator(".video-transform .rotate")
+  const corner = (await page
+    .locator(".video-transform .scale")
+    .first()
     .boundingBox())!;
-  await drag(
-    ".video-transform .rotate",
-    80,
-    centerY - rotate.y - rotate.height / 2,
-  );
+  const center = (await frame.boundingBox())!;
+  const ox = center.x + center.width / 2,
+    oy = center.y + center.height / 2;
+  // 左上の角の外側を押し、中心の周りに時計回りへ 90° 回す。
+  const sx = corner.x + corner.width / 2 - 10,
+    sy = corner.y + corner.height / 2 - 10;
+  expect(
+    await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.className,
+      [sx, sy],
+    ),
+  ).toBe("rotate");
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(ox - (sy - oy), oy + (sx - ox), { steps: 8 });
+  await page.mouse.up();
   await expect(
     page.getByRole("spinbutton", { name: "回転 (°)" }),
   ).toHaveAttribute("aria-valuenow", "90");
@@ -671,6 +688,11 @@ test("レイヤー変形枠の表示", async ({ page }, testInfo) => {
   await preview.screenshot({ path: testInfo.outputPath("frame.png") });
   const corners = preview.locator(".scale");
   await expect(corners).toHaveCount(4);
+  await expect(preview.locator(".rotate")).toHaveCount(4);
+  const frameBox = (await preview.locator(".video-frame").boundingBox())!;
+  const cornerBox = (await corners.first().boundingBox())!;
+  expect(cornerBox.x + cornerBox.width / 2).toBeCloseTo(frameBox.x, 0);
+  expect(cornerBox.y + cornerBox.height / 2).toBeCloseTo(frameBox.y, 0);
   await expect(preview.locator(".video-frame svg")).toHaveCSS(
     "pointer-events",
     "none",
