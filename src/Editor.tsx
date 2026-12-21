@@ -1,3 +1,4 @@
+import { snapAt } from "./snap";
 import { RangeField, Slider, SelectField } from "./Inputs";
 import { translate } from "./preferences";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
@@ -22,7 +23,7 @@ import {
   uid,
   type Clip,
 } from "./model";
-import { Confirm, field, Panel, Upload } from "./Controls";
+import { Confirm, field, Panel } from "./Controls";
 import { duplicate, play, seek, split } from "./keys";
 import { exportMovie, importMedia } from "./media";
 import { Visual } from "./Visual";
@@ -167,26 +168,11 @@ function Sound() {
   return (
     <Panel title={translate("音声", "Audio")}>
       {field(p).range("gameVolume", translate("ゲーム音", "Game audio"))}
-      <div>
-        <Upload
-          label={
-            b.asset
-              ? translate("BGM を変更", "Change music")
-              : translate("＋ BGM", "＋ Add music")
-          }
-          accept="audio/*"
-          done={(asset, name) =>
-            change(() => Object.assign(b, { asset, name }))
-          }
-        />
-        {b.asset && (
+      {b.asset && (
+        <>
           <button onClick={() => change(() => (b.asset = ""))}>
             {translate("外す", "Remove")}
           </button>
-        )}
-      </div>
-      {b.asset && (
-        <>
           <small>{b.name}</small>
           {f.range("volume", "BGM")}
           <RangeField
@@ -348,6 +334,12 @@ export function Tracks() {
     const origin = e.clientX,
       old = c && { ...c },
       key = uid();
+    const edges =
+      c && !edge
+        ? clips
+            .filter((other) => other !== c)
+            .flatMap((other) => [other.at, other.at + length(other)])
+        : [];
     const time = (x: number) =>
       (x - el.getBoundingClientRect().left - gutter) / z;
     let moved = false;
@@ -384,7 +376,13 @@ export function Tracks() {
             0,
             clips.length - 1,
           );
-          c.at = Math.max(0, old.at + (Math.abs(dx) < 3 ? 0 : dx / z));
+          const at = Math.max(0, old.at + dx / z);
+          c.at =
+            Math.abs(dx) < 3
+              ? old.at
+              : m.shiftKey
+                ? snapAt(at, length(old), edges, z)
+                : at;
           clips.splice(clips.indexOf(c), 1);
           clips.splice(index, 0, c);
         }

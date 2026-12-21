@@ -83,5 +83,9 @@
 }
 
 :root {
-  --transform-handle: 12px;
+  --transform-handle: 9px;
+  --transform-hit: 16px;
+  --transform-line: #2684ff;
+  --transform-paper: #fff;
+  --transform-shadow: #0008;
 }

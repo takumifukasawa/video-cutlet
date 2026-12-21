@@ -4,6 +4,8 @@
 
 ## 現在地
 
+変形枠は青い細線、白い四隅、中心の十字に変更。画面プリセットは「全面」のみ。音源はテイク一覧から追加し、既存 BGM の設定は維持する。
+
 入力 UI とデザインガイドの変更は `c48aa8b` まで main に取り込み済み。`takumifukasawa/custom-ui-overhaul` の worktree に未 commit の変更はなく、同じ変更を再度 merge する必要はない。新しい clone では `npm ci` と `harness install` で依存と配布物を復元する。
 
 レイヤー編集と動画の直接操作を統合。変形は表示中の映像レイヤー全体に共通で、音声のみの区間には操作枠を表示しない。操作は [操作ガイド](../README.md)、保存と合成の条件は [受け入れ条件](spec/video-cutlet.md) を参照。文字・画像と従来の BGM は引き続きタイムライン共通。
@@ -14,6 +16,7 @@
 |---|---|---|
 | 再生ボタン | 再生・停止の両ラベルを同じグリッドに重ね、言語ごとに長い方の幅を確保。切り替えても時刻とシークバーが移動しない | src/Editor.tsx、src/style.css、studio.spec.ts |
 | レイヤー | 録画・外部 MP4・音声を個別に配置。最初の映像のサイズを保持し、重なり順を変えても出力寸法が変わらない | src/model.ts、src/media.ts、studio.spec.ts |
+| クリップの移動 | Shift ＋横ドラッグで他のクリップの両端にスナップ | [決定 0008](decisions/0008-clip-snap.md)、studio.spec.ts |
 | 動画の直接操作 | 編集の停止中に移動・等比拡大縮小・回転できる。タイムライン全体に適用 | [決定 0007](decisions/0007-transform.md) と studio.spec.ts |
 | main の変更 | 入力 UI の変更を含む。未追跡の `.task-board/tasks.json` では「input周りの刷新」が doing のまま。Git の取り込み状況とは別に扱う | `git status --short -uall` と `git worktree list`、`git log --oneline -10` |
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
