@@ -23,7 +23,7 @@ import {
   uid,
   type Clip,
 } from "./model";
-import { Confirm, field, Panel, Upload } from "./Controls";
+import { Confirm, field, Panel } from "./Controls";
 import { duplicate, play, seek, split } from "./keys";
 import { exportMovie, importMedia } from "./media";
 import { Visual } from "./Visual";
@@ -168,26 +168,11 @@ function Sound() {
   return (
     <Panel title={translate("音声", "Audio")}>
       {field(p).range("gameVolume", translate("ゲーム音", "Game audio"))}
-      <div>
-        <Upload
-          label={
-            b.asset
-              ? translate("BGM を変更", "Change music")
-              : translate("＋ BGM", "＋ Add music")
-          }
-          accept="audio/*"
-          done={(asset, name) =>
-            change(() => Object.assign(b, { asset, name }))
-          }
-        />
-        {b.asset && (
+      {b.asset && (
+        <>
           <button onClick={() => change(() => (b.asset = ""))}>
             {translate("外す", "Remove")}
           </button>
-        )}
-      </div>
-      {b.asset && (
-        <>
           <small>{b.name}</small>
           {f.range("volume", "BGM")}
           <RangeField

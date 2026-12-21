@@ -4,7 +4,7 @@ import {
   change,
   fonts,
   item,
-  presets,
+  fullFrame,
   project,
   render,
   ui,
@@ -87,34 +87,24 @@ export function Visual() {
       <Panel title={translate("画面", "Canvas")}>
         {f.color("bg", translate("背景色", "Background"))}
         <div>
-          {Object.entries(presets).map(([k, a]) => (
-            <button
-              key={k}
-              className={
-                v.zoom === 1 && v.rotation === 0 && String(a) === String(v.game)
-                  ? "on"
-                  : ""
-              }
-              onClick={() =>
-                change(() => {
-                  v.game = [...a];
-                  v.zoom = 1;
-                  v.rotation = 0;
-                })
-              }
-            >
-              {translate(
-                k,
-                (
-                  {
-                    全面: "Fill",
-                    上下に余白: "Letterbox",
-                    カード: "Card",
-                  } as Record<string, string>
-                )[k],
-              )}
-            </button>
-          ))}
+          <button
+            className={
+              v.zoom === 1 &&
+              v.rotation === 0 &&
+              fullFrame.every((n, i) => v.game[i] === n)
+                ? "on"
+                : ""
+            }
+            onClick={() =>
+              change(() => {
+                v.game = [...fullFrame];
+                v.zoom = 1;
+                v.rotation = 0;
+              })
+            }
+          >
+            {translate("全面", "Fill")}
+          </button>
         </div>
         {r.range(0, translate("横", "X"), -1)}
         {r.range(1, translate("縦", "Y"), -1)}

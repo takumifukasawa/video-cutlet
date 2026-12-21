@@ -96,7 +96,7 @@ export function Transform({
     );
   }
   function handle(i: number, j: number, tool: "scale" | "rotate") {
-    const inset = tool === "rotate" ? 14 : 8;
+    const inset = tool === "rotate" ? 14 : 5;
     const left = cx + i * a * Math.cos(angle) - j * b * Math.sin(angle);
     const top = cy + i * a * Math.sin(angle) + j * b * Math.cos(angle);
     return (
@@ -116,12 +116,28 @@ export function Transform({
         }}
         onPointerDown={(e) => start(e, tool)}
       >
-        {tool === "rotate" ? "↻" : null}
+        {tool === "rotate" && (
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M15 7a6.2 6.2 0 1 0 0 4M15 2.5V7h-4.5" />
+          </svg>
+        )}
       </span>
     );
   }
   return (
-    <div className="video-transform" ref={root}>
+    <div
+      className="video-transform"
+      ref={root}
+      style={{ "--angle": rotation + "deg" } as React.CSSProperties}
+    >
       <div
         className="video-frame"
         title={labels.move}
@@ -133,7 +149,12 @@ export function Transform({
           transform: "rotate(" + rotation + "deg)",
         }}
         onPointerDown={(e) => start(e, "move")}
-      />
+      >
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 17 17">
+          <circle cx="8.5" cy="8.5" r="4" />
+          <path d="M8.5 1v5m0 5v5M1 8.5h5m5 0h5" />
+        </svg>
+      </div>
       {handle(-1, -1, "scale")}
       {handle(1, -1, "scale")}
       {handle(-1, 1, "scale")}

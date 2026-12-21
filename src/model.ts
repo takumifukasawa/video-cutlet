@@ -14,11 +14,7 @@ export const sizes = {
   "9:16": [1080, 1920],
   "1:1": [1600, 1600],
 };
-export const presets = {
-  全面: [0, 0, 1, 1],
-  上下に余白: [0, 0.16, 1, 0.68],
-  カード: [0.06, 0.2, 0.88, 0.62],
-};
+export const fullFrame = [0, 0, 1, 1];
 export const fonts = {
   "M PLUS 1 Black": '900 @px "M PLUS 1"',
   "M PLUS 1 Bold": '700 @px "M PLUS 1"',
@@ -100,7 +96,7 @@ export function timeline(name: string) {
       scale: 0.5,
       fps: 60,
       visual: {
-        game: [...presets.全面],
+        game: [...fullFrame],
         zoom: 1,
         rotation: 0,
         bg: "#101418",

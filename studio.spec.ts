@@ -504,6 +504,10 @@ test("レイヤーの重なり・移動・音声とロックを保存して書�
   await page.goto("./");
   await page.getByRole("button", { name: /^編集/ }).click({ timeout: 5000 });
   await page.getByText("新規", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "全面", exact: true }),
+  ).toHaveCount(1);
+  await expect(page.getByText(/^(上下に余白|カード|＋ BGM)$/)).toHaveCount(0);
   const input = page.locator(".library input[type=file]");
   await input.evaluate(async (el) => {
     const files = new DataTransfer();
@@ -592,13 +596,14 @@ test("レイヤーの重なり・移動・音声とロックを保存して書�
   await page.mouse.down();
   await page.keyboard.down("Shift");
   const end = Math.max(video.x + video.width, back.x + back.width);
-  await page.mouse.move(end + 25, box.y + 16);
+  const near = box.x + Math.round(end - box.x);
+  await page.mouse.move(near + 25, box.y + 16);
   expect((await clip.boundingBox())!.x).toBeCloseTo(end, 0);
-  await page.mouse.move(end + 32, box.y + 16);
-  expect((await clip.boundingBox())!.x).toBeCloseTo(Math.floor(end) + 12, 0);
+  await page.mouse.move(near + 32, box.y + 16);
+  expect((await clip.boundingBox())!.x).toBeCloseTo(near + 12, 0);
   await page.keyboard.up("Shift");
-  await page.mouse.move(end + 25, box.y + 16);
-  expect((await clip.boundingBox())!.x).toBeCloseTo(Math.floor(end) + 5, 0);
+  await page.mouse.move(near + 25, box.y + 16);
+  expect((await clip.boundingBox())!.x).toBeCloseTo(near + 5, 0);
   await page.mouse.up();
   await page.keyboard.press("Control+z");
   expect((await clip.boundingBox())!.x).toBeCloseTo(box.x, 0);
@@ -643,4 +648,24 @@ test("Shift 移動は両端の最短距離と表示倍率を使い、負の開�
   expect(snapAt(2.05, 1, [2, 4], 200)).toBe(2.05);
   expect(snapAt(2.05, 1, [2, 2.07], 100)).toBe(2.07);
   expect(snapAt(0.01, 1, [0.99], 100)).toBe(0.01);
+});
+
+test("レイヤー変形枠の表示", async ({ page }, testInfo) => {
+  await page.goto("./design.html");
+  const preview = page.locator(".transform-demo .screen");
+  await preview.screenshot({ path: testInfo.outputPath("frame.png") });
+  const corners = preview.locator(".scale");
+  await expect(corners).toHaveCount(4);
+  await expect(preview.locator(".video-frame svg")).toHaveCSS(
+    "pointer-events",
+    "none",
+  );
+  const sizes = await corners
+    .first()
+    .evaluate((el) => [
+      el.clientWidth,
+      parseFloat(getComputedStyle(el, "::before").width),
+    ]);
+  expect(sizes[0]).toBeGreaterThanOrEqual(12);
+  expect(sizes[1]).toBeLessThan(sizes[0]);
 });
