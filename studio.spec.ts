@@ -313,18 +313,15 @@ test("独自の選択メニューと色入力", async ({ page }, testInfo) => {
   await expect(picker).toBeHidden();
 });
 
-test("ロゴのマークと文字の中心、タイムライン選択の数値復元", async ({
+test("ヘッダー左端の録画ボタンとタイムライン選択の数値復元", async ({
   page,
 }) => {
   await page.goto("./");
-  const brand = page.locator(".brand");
-  await expect(brand).toHaveText("Video Cutlet");
-  const mark = (await brand.locator("svg").boundingBox())!;
-  const word = (await brand.locator("strong").boundingBox())!;
-  expect(
-    Math.abs(mark.y + mark.height / 2 - word.y - word.height / 2),
-  ).toBeLessThanOrEqual(0.5);
-  expect(mark.x + mark.width).toBeLessThan(word.x);
+  const header = page.locator("header");
+  await expect(header).not.toContainText("Video Cutlet");
+  await expect(header.locator(":scope > :first-child")).toHaveAccessibleName(
+    "録画",
+  );
   await page.locator("header button").filter({ hasText: "編集" }).click();
   const heading = page.locator("summary").filter({ hasText: "タイムライン" });
   const timeline = page.getByRole("combobox", { name: "タイムライン" });

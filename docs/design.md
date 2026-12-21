@@ -76,7 +76,7 @@ Steel と Copper は同じ変数名を使う。背景は `--base`、パネルは
 
 ## 部品を選ぶ
 
-- [StudioHeader](../src/StudioHeader.tsx) がロゴ、モード、履歴、設定への入口をまとめる。ロゴは 12px の SVG と 14px の文字を中央揃えにし、フォント依存の記号や位置補正を避ける。
+- [StudioHeader](../src/StudioHeader.tsx) の左端には「録画」「編集」を並べる。操作に使える幅を確保するため、ロゴとアプリ名は表示しない。
 - [Inputs](../src/Inputs.tsx) は表示と操作を担当する。選択は `SelectField`、真偽は `CheckField`、数値の連続調整は `RangeField`、色は `ColorField`。再生位置など独自の表示を伴う場合は `Slider` を使う。
 - [Controls](../src/Controls.tsx) の `field(object)` は上記の部品を編集履歴に接続する。プロジェクトの設定にはこちらを使う。ゲーム側への通知など更新経路が異なる場合は Inputs に直接コールバックを渡す。
 - 折りたたみは `Panel`、素材の読み込みは `Upload`、削除の再確認は `Confirm`。単純な操作には標準の button と共通 CSS を使う。主操作は `primary`、選択中は `on`、削除確認は `danger`。
@@ -86,5 +86,5 @@ Steel と Copper は同じ変数名を使う。背景は `--base`、パネルは
 
 1. Steel と Copper、日本語と英語で長い名前やラベルを確認する。狭いパネルでは操作列を折り返す。
 2. 選択一覧を開き、右端の矢印、選択印、上下キー、Esc、フォーカスを確認する。キー操作で動画が誤操作されないことを確かめる。
-3. 録画・編集でロゴ、パネルの境界、タイムライン、スクロール、色入力を確認する。既存の操作領域を縮める場合はドラッグしやすさも確認する。
+3. 録画・編集でヘッダー左端のボタン、パネルの境界、タイムライン、スクロール、色入力を確認する。既存の操作領域を縮める場合はドラッグしやすさも確認する。
 4. `bash .harness/bin/harness check --since auto` を実行する。Chrome の画像は `test-results/` に出力される。

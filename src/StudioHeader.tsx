@@ -1,4 +1,3 @@
-import { Brand } from "./Brand";
 import { LayoutMenu } from "./Workspace";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { canUndo, db, persist, ui, undo } from "./model";
@@ -14,7 +13,6 @@ export function StudioHeader() {
   const busy = !!ui.busy;
   return (
     <header>
-      <Brand />
       {[translate("録画", "Record"), translate("編集", "Edit")].map((l, i) => (
         <button
           key={l}

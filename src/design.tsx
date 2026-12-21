@@ -2,7 +2,6 @@ import { snapAt } from "./snap";
 import { Transform, type TransformValue } from "./Transform";
 import { useState, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { Brand } from "./Brand";
 import { CheckField, ColorField, RangeField, SelectField } from "./Inputs";
 import "./theme.css";
 import "./style.css";
@@ -215,7 +214,6 @@ function Guide() {
   return (
     <>
       <header>
-        <Brand />
         <a href="./">スタジオに戻る</a>
         <div className="grow" />
         {["Steel", "Copper"].map((name) => (
