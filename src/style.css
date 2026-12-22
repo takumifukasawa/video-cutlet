@@ -733,6 +733,7 @@ header button[aria-label]:is(:hover, :focus-visible)::after,
 }
 .video-transform:hover,
 .video-transform:active,
+.video-transform.selected,
 .transform-demo .video-transform {
   opacity: 1;
 }
@@ -774,9 +775,14 @@ header button[aria-label]:is(:hover, :focus-visible)::after,
   background: var(--transform-line);
   border-color: var(--transform-paper);
 }
+/* 角の外側 1/4 だけを回転の操作領域にする。内側は移動と拡大縮小に残す。 */
 .video-transform > .rotate {
-  width: var(--control-height);
-  height: var(--control-height);
+  width: 48px;
+  height: 48px;
+  clip-path: polygon(0 0, 50% 0, 50% 50%, 0 50%);
+}
+.screen:has(> .video-transform) {
+  overflow: visible;
 }
 .video-transform > .rotate:hover svg {
   stroke: var(--transform-line);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { dragHistory } from "./history";
 
 export type TransformValue = { game: number[]; zoom: number; rotation: number };
@@ -6,6 +6,34 @@ type Tool = "move" | "scale" | "rotate";
 const limit = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
 const round = (v: number) => Math.round(v * 10000) / 10000;
+// 左上の角を原点にした、角の外側を回る両矢印。他の角では回して使う。
+// 弧は 185°〜265°。矢じりの軸は先端の接線ではなく、先端から 4.5px 手前の弧上の点と先端を結ぶ向きに合わせる
+// （接線に合わせると、曲がって入ってくる棒より外へ回って見える）。
+const ROTATE_ARROW =
+  "M-14.9 -1.3A15 15 0 0 1 -1.3 -14.9M-17.3 -6.5L-14.9 -1.3L-10.5 -4.9M-4.9 -10.5L-1.3 -14.9L-6.5 -17.3";
+const cursors = new Map<number, string>();
+function rotateCursor(deg: number) {
+  const key = Math.round(deg) % 360;
+  let cursor = cursors.get(key);
+  if (!cursor) {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="-22 -22 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+      '<g transform="rotate(' +
+      key +
+      ' -8 -8)">' +
+      '<path d="' +
+      ROTATE_ARROW +
+      '" stroke="black" stroke-width="4"/>' +
+      '<path d="' +
+      ROTATE_ARROW +
+      '" stroke="white" stroke-width="1.8"/>' +
+      "</g></svg>";
+    cursor =
+      'url("data:image/svg+xml,' + encodeURIComponent(svg) + '") 12 12, grab';
+    cursors.set(key, cursor);
+  }
+  return cursor;
+}
 
 export function Transform({
   value,
@@ -23,6 +51,18 @@ export function Transform({
   const root = useRef<HTMLDivElement>(null);
   const finish = useRef<((cancel: boolean) => void) | null>(null);
   useEffect(() => () => finish.current?.(false), []);
+  // 枠かハンドルを押すと選択状態になり、それ以外の場所を押すまで枠を出し続ける。
+  const [selected, setSelected] = useState(false);
+  useEffect(() => {
+    if (!selected) return;
+    const off = (e: globalThis.PointerEvent) => {
+      const el = root.current;
+      if (!el || e.target === el || !el.contains(e.target as Node))
+        setSelected(false);
+    };
+    window.addEventListener("pointerdown", off, true);
+    return () => window.removeEventListener("pointerdown", off, true);
+  }, [selected]);
   const { game, zoom, rotation } = value;
   const [x, y, w, h] = game;
   const cx = (x + w / 2) * width,
@@ -33,6 +73,7 @@ export function Transform({
   function start(e: PointerEvent, tool: Tool) {
     if (e.button !== 0 || finish.current) return;
     e.preventDefault();
+    setSelected(true);
     const el = root.current!,
       rect = el.getBoundingClientRect();
     const dx = e.clientX - rect.left - cx,
@@ -95,46 +136,68 @@ export function Transform({
       options,
     );
   }
-  function handle(i: number, j: number, tool: "scale" | "rotate") {
-    const inset = tool === "rotate" ? 14 : 5;
-    const left = cx + i * a * Math.cos(angle) - j * b * Math.sin(angle);
-    const top = cy + i * a * Math.sin(angle) + j * b * Math.cos(angle);
+  // 角の位置。枠が画面より大きいときは画面の縁に寄せる。
+  function corner(i: number, j: number) {
+    return {
+      left: limit(
+        cx + i * a * Math.cos(angle) - j * b * Math.sin(angle),
+        0,
+        width,
+      ),
+      top: limit(
+        cy + i * a * Math.sin(angle) + j * b * Math.cos(angle),
+        0,
+        height,
+      ),
+    };
+  }
+  function scaleHandle(i: number, j: number) {
     return (
       <span
-        key={i + ":" + j}
-        className={tool}
-        title={labels[tool]}
+        key={"scale" + i + j}
+        className="scale"
+        title={labels.scale}
         style={{
-          left: limit(left, inset, width - inset),
-          top: limit(top, inset, height - inset),
-          cursor:
-            tool === "rotate"
-              ? "grab"
-              : i === j
-                ? "nwse-resize"
-                : "nesw-resize",
+          ...corner(i, j),
+          cursor: i === j ? "nwse-resize" : "nesw-resize",
         }}
-        onPointerDown={(e) => start(e, tool)}
+        onPointerDown={(e) => start(e, "scale")}
+      />
+    );
+  }
+  // 回転は Photoshop と同じく角の外側で受ける。角ごとに外向きの曲線矢印を出す。
+  function rotateHandle(i: number, j: number) {
+    const turn = { "-1-1": 0, "1-1": 90, "11": 180, "-11": 270 }["" + i + j]!;
+    const deg = turn + rotation;
+    return (
+      <span
+        key={"rotate" + i + j}
+        className="rotate"
+        title={labels.rotate}
+        style={{
+          ...corner(i, j),
+          transform: "translate(-50%, -50%) rotate(" + deg + "deg)",
+          cursor: rotateCursor(deg),
+        }}
+        onPointerDown={(e) => start(e, "rotate")}
       >
-        {tool === "rotate" && (
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 18 18"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M15 7a6.2 6.2 0 1 0 0 4M15 2.5V7h-4.5" />
-          </svg>
-        )}
+        <svg
+          aria-hidden="true"
+          width="48"
+          height="48"
+          viewBox="-24 -24 48 48"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={ROTATE_ARROW} />
+        </svg>
       </span>
     );
   }
   return (
     <div
-      className="video-transform"
+      className={"video-transform" + (selected ? " selected" : "")}
       ref={root}
       style={{ "--angle": rotation + "deg" } as React.CSSProperties}
     >
@@ -155,11 +218,14 @@ export function Transform({
           <path d="M8.5 1v5m0 5v5M1 8.5h5m5 0h5" />
         </svg>
       </div>
-      {handle(-1, -1, "scale")}
-      {handle(1, -1, "scale")}
-      {handle(-1, 1, "scale")}
-      {handle(1, 1, "scale")}
-      {handle(0, -1, "rotate")}
+      {rotateHandle(-1, -1)}
+      {rotateHandle(1, -1)}
+      {rotateHandle(-1, 1)}
+      {rotateHandle(1, 1)}
+      {scaleHandle(-1, -1)}
+      {scaleHandle(1, -1)}
+      {scaleHandle(-1, 1)}
+      {scaleHandle(1, 1)}
     </div>
   );
 }
