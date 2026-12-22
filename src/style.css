@@ -28,19 +28,6 @@ header {
   background: var(--panel);
   padding: 0 12px;
 }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-inline);
-  flex: none;
-  line-height: 1;
-  font-size: calc(var(--text-body) + 2px);
-  letter-spacing: -0.5px;
-  margin-right: 18px;
-}
-.brand svg {
-  color: var(--accent);
-}
 button,
 .btn,
 input,
