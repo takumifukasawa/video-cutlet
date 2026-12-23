@@ -14,6 +14,7 @@ test-results/
 /.harness/scripts/check.sh
 /.harness/scripts/doctor.sh
 /.harness/scripts/gc.sh
+/.harness/scripts/pre-push.sh
 /.harness/scripts/seed-case.sh
 /.harness/scripts/session-start.sh
 /.harness/state-template/progress.json
@@ -39,3 +40,5 @@ test-results/
 /.codex/hooks.json
 /.harness/scripts/codex-deny.sh
 # <<< agent-harness managed
+.public-check.local
+.public-check.known
