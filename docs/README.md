@@ -15,6 +15,8 @@
 | [動画の直接操作](decisions/0007-transform.md) | 動画の倍率と録画サイズを分ける理由 | 変形操作の変更時 |
 | [クリップ移動](decisions/0008-clip-snap.md) | スナップの判定条件 | 移動操作の変更時 |
 | [動画の変形枠](decisions/0009-transform-frame.md) | 操作枠と基準点の表示 | 変形枠の変更時 |
+| [簡易動画制作ツールへの拡張](plans/active/simple-video-editor.md) | 対象素材の拡大、プロジェクト管理、図形などの計画と進捗 | 段階の着手・完了時 |
+| [簡易動画制作ツールにする](decisions/0010-simple-video-editor.md) | 位置付け、プロジェクトの保存方法、見送る機能 | 位置付けの変更時 |
 | [入力部品](decisions/0004-controls.md) | Chrome での独自表示と色入力 | 対応ブラウザの変更時 |
 | [learnings.md](learnings.md) | 踏んだ罠と対処。ハーネスへ昇格する候補の溜まり場 | 罠を踏んで解決した直後 |
 | [tech-debt.md](tech-debt.md) | 既知の負債と返済状況。gc と定期リファクタの対象 | 負債を作った時・返した時 |
