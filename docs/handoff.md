@@ -1,6 +1,6 @@
 # Video Cutlet 引き継ぎ
 
-最終更新: 2026-12-21
+最終更新: 2026-12-24
 
 ## 現在地
 
@@ -26,13 +26,12 @@ vernia-ui を 0.3.6 に固定した。RGB の R が矢印キーと増減ボタ�
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
 | 入力 UI | Steel と Copper に合わせて入力部品・候補一覧・スクロールバーを変更。色指定は RGB と HEX に対応 | [決定 0004](decisions/0004-controls.md) と `studio.spec.ts` |
 | UI の共通化 | [デザインガイド](http://127.0.0.1:4173/__studio/design.html) →「音声の操作を比較」で変更前と現行を比較できる。録画・編集の数値、色、スイッチに [vernia-ui を採用](decisions/0006-vernia-studio.md) | [デザインガイド](design.md) と `studio.spec.ts` の表示密度テスト |
-| agent-harness | 2.14.0 に更新済み。Git hook は有効。Codex の deny hook は信頼済み。ローカルの .codex/hooks.json は説明キーを description に修正済み。配布元の修正後に差分を再確認する | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
-| 音声と起動 | 効果音の間隔に乱れあり。macOS の起動用アプリは作成済みで Finder からの動作は未確認 | [検証課題](tech-debt.md) |
+| agent-harness | 2.15.0 に更新済み。管理ファイルに差分なし | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
+| 音声と起動 | 録音入力の中断時に無音が詰まる問題を修正。macOS の起動用アプリは作成済みで Finder からの動作は未確認 | [検証課題](tech-debt.md) |
 
 ## NEXT
 
-1. **音のずれを切り分ける** [デモ](http://127.0.0.1:4173/__studio/) →「録画」→ ゲームをクリック → R で録画する。等速の元テイクで音の間隔を先に調べ、その後に書き出し結果を比較する。元テイクにも乱れがあるため、書き出しだけでは原因を特定できない。
-2. **起動経路を確認する** Finder → リポジトリ直下の Video Cutlet.app →「デモ」の順に開く。初回起動と同じゲームを再度選んだ場合のサーバー再利用を確認する。
+1. **起動経路を確認する** Finder → リポジトリ直下の Video Cutlet.app →「デモ」の順に開く。初回起動と同じゲームを再度選んだ場合のサーバー再利用を確認する。
 
 ## 未確定事項
 
@@ -43,4 +42,4 @@ vernia-ui を 0.3.6 に固定した。RGB の R が矢印キーと増減ボタ�
 ## 確認して変更しなかったもの
 
 - [デザインガイド](design.md) と [受け入れ条件](spec/video-cutlet.md) は現行の入力 UI とガイドの比較範囲を記載済み。
-- [検証課題](tech-debt.md) と [調査メモ](learnings.md) は音声と起動に関する追加の調査結果がないため維持した。
+- [検証課題](tech-debt.md) の起動経路は未検証のため維持した。

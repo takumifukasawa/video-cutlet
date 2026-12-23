@@ -20,6 +20,9 @@ class Recorder extends AudioWorkletProcessor {
   }
   process([channels]) {
     if (channels.length) {
+      // A disconnected input can leave a gap inside a partially filled block.
+      if (this.n && Math.round((currentTime - this.t) * sampleRate) !== this.n)
+        this.flush();
       if (!this.n) this.t = currentTime;
       this.l.set(channels[0], this.n);
       this.r.set(channels[1] || channels[0], this.n);
