@@ -1,12 +1,17 @@
 import {
   ALL_FORMATS,
   AudioBufferSink,
-  BlobSource,
+  UrlSource,
   EncodedPacketSink,
   Input,
   type InputAudioTrack,
 } from "mediabunny";
 
+/** 保存した素材を、必要な範囲だけ読む。 */
+export const mediaSource = (url: string) =>
+  new UrlSource(new URL(url, location.href), {
+    getRetryDelay: (attempts) => (attempts < 3 ? 0.5 : null),
+  });
 // 時刻の丸めで生じる重なりや隙間（秒）。これより小さければ前の音に続けて置き、雑音を防ぐ。
 const JITTER = 0.01;
 // 1 パケットのサンプル数が一定の形式と、取りうるサンプル数。
@@ -138,12 +143,12 @@ function slice(buffer: AudioBuffer, from: number, to: number) {
  */
 export async function takeAudio(
   ctx: BaseAudioContext,
-  blob: Blob,
+  url: string,
   from: number,
   to: number,
 ): Promise<{ buffer: AudioBuffer; start: number } | null> {
   const input = new Input({
-    source: new BlobSource(blob),
+    source: mediaSource(url),
     formats: ALL_FORMATS,
   });
   try {
@@ -158,7 +163,7 @@ export async function takeAudio(
     input.dispose();
   }
   return {
-    buffer: await ctx.decodeAudioData(await blob.arrayBuffer()),
+    buffer: await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()),
     start: 0,
   };
 }

@@ -34,6 +34,13 @@ export async function save(path: string, data?: string | Blob) {
         "Not saved: the project uses a newer format. Reload the page",
       ),
     );
+  if (r.status === 507)
+    throw Error(
+      translate(
+        "ディスクの空き容量が足りないため保存できませんでした",
+        "Not saved: the disk is full",
+      ),
+    );
   if (!r.ok) throw Error(translate("保存失敗 ", "Save failed ") + r.status);
 }
 export async function load(): Promise<unknown> {

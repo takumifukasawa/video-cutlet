@@ -5,8 +5,11 @@ import {
   readdir,
   writeFile,
   rename,
+  rm,
   stat,
 } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
 
 export const projectsRoot = resolve(process.env.CUTLET_PROJECTS ?? "projects");
 const defaults = { game: null, selector: "canvas", stage: "stage" };
@@ -28,6 +31,17 @@ export async function writeSafe(file, data) {
   const tmp = file + "." + crypto.randomUUID();
   await writeFile(tmp, data);
   await rename(tmp, file);
+}
+/** 受け取りながら書く。途中で切れたら何も残さない。 */
+export async function writeStream(file, stream) {
+  const tmp = file + "." + crypto.randomUUID();
+  try {
+    await pipeline(stream, createWriteStream(tmp));
+    await rename(tmp, file);
+  } catch (error) {
+    await rm(tmp, { force: true });
+    throw error;
+  }
 }
 async function json(file) {
   try {

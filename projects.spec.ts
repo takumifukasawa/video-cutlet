@@ -6,6 +6,8 @@ import {
   mkdir,
   readFile,
   readdir,
+  rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -281,4 +283,40 @@ test("読み込めないプロジェクトも削除でき、範囲外のフォ�
   expect(await remove("other")).toBe(404);
   expect(await remove("..%2F..%2Fetc")).toBe(404);
   expect(await readdir(root)).toContain("other");
+});
+
+test("512MB を超える素材を保存でき、途中で切れたら何も残さない", async ({
+  page,
+}) => {
+  await create(page, "大きい素材");
+  await expect(page.getByText("＋ 動画・音声を読み込む")).toBeVisible();
+  const block = new Uint8Array(8 * 1024 * 1024),
+    takes = join(root, "大きい素材", "takes");
+  const upload = (name: string, blocks: number, fails = false) => {
+    let n = 0;
+    return fetch(
+      studio +
+        "projects/" +
+        encodeURIComponent("大きい素材") +
+        "/data/takes/" +
+        name,
+      {
+        method: "PUT",
+        headers: { origin },
+        duplex: "half",
+        body: new ReadableStream({
+          pull(controller) {
+            if (n++ < blocks) controller.enqueue(block);
+            else if (fails) controller.error(Error("切断"));
+            else controller.close();
+          },
+        }),
+      } as RequestInit,
+    );
+  };
+  expect((await upload("0b.mp4", 65)).status).toBe(204);
+  expect((await stat(join(takes, "0b.mp4"))).size).toBe(65 * block.length);
+  await rm(join(takes, "0b.mp4"));
+  await expect(upload("0c.mp4", 2, true)).rejects.toThrow();
+  await expect.poll(() => readdir(takes)).toEqual([]);
 });

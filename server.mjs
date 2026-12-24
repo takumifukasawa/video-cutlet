@@ -24,6 +24,7 @@ import {
   saveProject,
   validId,
   writeSafe,
+  writeStream,
 } from "./projects.mjs";
 import { projectActions } from "./projectActions.mjs";
 
@@ -119,16 +120,26 @@ data.use(async (req, res, next) => {
   next();
 });
 data.put(
-  /.*/,
+  "/project.json",
   express.raw({ type: () => true, limit: "512mb" }),
   async (req, res) => {
     const { id } = req.params;
-    if (req.path === "/project.json" && !(await acceptVersion(id, req.body)))
-      return res.sendStatus(409);
-    await writeSafe(join(folder(id), req.path), req.body);
+    if (!(await acceptVersion(id, req.body))) return res.sendStatus(409);
+    await writeSafe(join(folder(id), "project.json"), req.body);
     res.sendStatus(204);
   },
 );
+// 素材は数 GB になるため、メモリに溜めずに書く。
+data.put(/.*/, async (req, res) => {
+  try {
+    await writeStream(join(folder(req.params.id), req.path), req);
+  } catch (error) {
+    if (req.destroyed && !req.complete) return;
+    if (error.code !== "ENOSPC") throw error;
+    return res.sendStatus(507);
+  }
+  res.sendStatus(204);
+});
 data.delete(/^\/takes\//, async (req, res) => {
   await unlink(join(folder(req.params.id), req.path));
   res.sendStatus(204);
