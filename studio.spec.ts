@@ -758,3 +758,127 @@ test("回転した変形枠のハンドルは枠の角に付く", async ({ page 
   expect(gaps).toHaveLength(8);
   expect(Math.max(...gaps)).toBeLessThan(1);
 });
+
+test("Shift で変形を画面の端・中央・15° 刻みに合わせる", async ({
+  page,
+}, testInfo) => {
+  const { extent, screenLines, snapMove, snapRotation, snapZoom } =
+    await import("./src/transformSnap");
+  const lines = screenLines([200, 100]);
+  // 左端は 7px で合い、9px では合わない。上下は中央に合う。
+  expect(snapMove([47, 53], [40, 20], lines)).toEqual({
+    center: [40, 50],
+    guides: { x: [0], y: [50] },
+  });
+  expect(snapMove([49, 53], [40, 20], lines).center).toEqual([49, 50]);
+  // 複数の線に重なったときは、すべて示す。
+  expect(snapMove([57, 53], [50, 20], lines).guides.x).toEqual([0, 100]);
+  const turned = extent(30, 10, 90);
+  expect(turned[0]).toBeCloseTo(10);
+  expect(turned[1]).toBeCloseTo(30);
+  const fit = snapZoom(1.95, [100, 50], [50, 20], [200, 100], 54);
+  expect(fit).toEqual({ zoom: 2, guides: { x: [0, 200], y: [] } });
+  expect(snapZoom(1.5, [100, 50], [50, 20], [200, 100], 54).zoom).toBe(1.5);
+  expect([-187, -8, 7, 8, 179].map(snapRotation).map((n) => n + 0)).toEqual([
+    -180, -15, 0, 15, -180,
+  ]);
+
+  await page.goto("./design.html");
+  const demo = page
+    .locator(".transform-demo")
+    .filter({ has: page.locator(".video-transform") });
+  await demo.locator(".screen").scrollIntoViewIfNeeded();
+  const screen = (await demo.locator(".screen").boundingBox())!;
+  const frame = demo.locator(".video-frame"),
+    guides = demo.locator(".snap-guides i");
+  const value = (name: string) => demo.getByRole("spinbutton", { name });
+  // 240×180 の画面に 65% の枠。左端までの距離は 42px。
+  const box = (await frame.boundingBox())!;
+  expect(box.x - screen.x).toBeCloseTo(42, 0);
+  const x = box.x + 60,
+    y = box.y + 40;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 37, y + 14, { steps: 4 });
+  expect((await frame.boundingBox())!.x - screen.x).toBeCloseTo(5, 0);
+  await expect(guides).toHaveCount(0);
+  // ポインターを止めたまま Shift を押すと合い、離すと戻る。
+  await page.keyboard.down("Shift");
+  await expect(guides).toHaveCount(1);
+  expect((await frame.boundingBox())!.x - screen.x).toBeCloseTo(0, 1);
+  await demo.screenshot({ path: testInfo.outputPath("snap.png") });
+  await page.keyboard.up("Shift");
+  await expect(guides).toHaveCount(0);
+  expect((await frame.boundingBox())!.x - screen.x).toBeCloseTo(5, 0);
+  await page.mouse.move(x, y);
+  await page.mouse.up();
+
+  // 右下の角を画面の角の 4px 手前まで引くと 100% になる。
+  const handle = (await demo.locator(".scale").last().boundingBox())!;
+  const hx = handle.x + handle.width / 2,
+    hy = handle.y + handle.height / 2;
+  await page.keyboard.down("Shift");
+  await page.mouse.move(hx, hy);
+  await page.mouse.down();
+  await page.mouse.move(screen.x + 237, screen.y + 177, { steps: 4 });
+  await expect(value("倍率")).toHaveAttribute("aria-valuenow", "100");
+  await expect(guides).toHaveCount(4);
+  await page.mouse.move(hx, hy, { steps: 4 });
+  await page.mouse.up();
+  await expect(guides).toHaveCount(0);
+
+  // 左上の角の外側を持ち、約 40° 回すと 45° になる。
+  const corner = (await demo.locator(".scale").first().boundingBox())!;
+  const ox = screen.x + 120,
+    oy = screen.y + 90,
+    rx = corner.x + corner.width / 2 - 10 - ox,
+    ry = corner.y + corner.height / 2 - 10 - oy,
+    turn = (40 * Math.PI) / 180;
+  await page.mouse.move(ox + rx, oy + ry);
+  await page.mouse.down();
+  await page.mouse.move(
+    ox + rx * Math.cos(turn) - ry * Math.sin(turn),
+    oy + rx * Math.sin(turn) + ry * Math.cos(turn),
+    { steps: 4 },
+  );
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(value("回転 (°)")).toHaveAttribute("aria-valuenow", "45");
+});
+
+test("配置モードの文字を Shift で画面の中央に合わせる", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: /^編集/ }).click();
+  await page.getByText("＋ 文字").click();
+  const button = page.getByRole("button", { name: "配置モード" });
+  if (!(await button.getAttribute("class"))?.includes("on"))
+    await button.click();
+  const screen = (await page.locator(".screen").boundingBox())!;
+  const guides = page.locator(".snap-guides i");
+  // 追加した文字は横の中央にある。まず横へずらし、中央の近くへ戻す。
+  const saved = () =>
+    page.evaluate(async () => {
+      const r = await fetch("/__studio/projects/test/data/project.json");
+      const p = (await r.json()) as {
+        lines: { project: { visual: { items: { x: number; y: number }[] } } }[];
+        index: number;
+      };
+      return p.lines[p.index].project.visual.items.at(-1)!;
+    });
+  await expect.poll(async () => (await saved())?.x).toBe(0.5);
+  const at = await saved();
+  const x = screen.x + screen.width * at.x,
+    y = screen.y + screen.height * at.y;
+  await page.waitForTimeout(200);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 3, { steps: 4 });
+  await expect(guides).toHaveCount(0);
+  await page.mouse.move(x + 6, y + 3, { steps: 4 });
+  await page.keyboard.down("Shift");
+  await expect(guides.first()).toBeVisible();
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(guides).toHaveCount(0);
+  await expect.poll(async () => (await saved()).x).toBeCloseTo(0.5, 4);
+});

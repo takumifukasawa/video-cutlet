@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { dragHistory } from "./history";
+import { trackDrag } from "./shiftDrag";
+import { SnapGuides } from "./SnapGuides";
+import {
+  extent,
+  noLines,
+  screenLines,
+  snapMove,
+  snapRotation,
+  snapZoom,
+} from "./transformSnap";
 import { placeHandle, scaleCursor } from "./transformHandles";
 
 export type TransformValue = { game: number[]; zoom: number; rotation: number };
@@ -57,6 +67,7 @@ export function Transform({
   useEffect(() => () => finish.current?.(false), []);
   // 枠かハンドルを押すと選択状態になり、それ以外の場所を押すまで枠を出し続ける。
   const [selected, setSelected] = useState(false);
+  const [guides, setGuides] = useState(noLines);
   useEffect(() => {
     if (!selected) return;
     const off = (e: globalThis.PointerEvent) => {
@@ -90,6 +101,7 @@ export function Transform({
     function end(cancel: boolean) {
       controller.abort();
       finish.current = null;
+      setGuides(noLines);
       if (el.hasPointerCapture(e.pointerId))
         el.releasePointerCapture(e.pointerId);
       if (cancel) onChange(initial);
@@ -105,39 +117,57 @@ export function Transform({
     );
     el.addEventListener("pointercancel", () => end(true), options);
     el.addEventListener("lostpointercapture", () => end(false), options);
-    el.addEventListener(
-      "pointermove",
-      (m) => {
-        if (m.pointerId !== e.pointerId) return;
-        const mx = m.clientX - e.clientX,
-          my = m.clientY - e.clientY;
+    trackDrag(
+      el,
+      e,
+      (mx, my, shift) => {
         const next = { ...initial };
+        let lines = noLines;
         if (tool === "move") {
+          let center: [number, number] = [cx + mx, cy + my];
+          if (shift)
+            ({ center, guides: lines } = snapMove(
+              center,
+              extent(a, b, rotation),
+              screenLines([width, height]),
+            ));
           next.game = [
-            round(limit(x + mx / width, -1, 1)),
-            round(limit(y + my / height, -1, 1)),
+            round(limit(center[0] / width - w / 2, -1, 1)),
+            round(limit(center[1] / height - h / 2, -1, 1)),
             w,
             h,
           ];
         } else if (tool === "scale") {
-          next.zoom =
-            Math.round(
-              limit(
-                (zoom * Math.hypot(dx + mx, dy + my)) /
-                  Math.max(1, Math.hypot(dx, dy)),
-                0.1,
-                4,
-              ) * 100,
-            ) / 100;
+          const free = limit(
+            (zoom * Math.hypot(dx + mx, dy + my)) /
+              Math.max(1, Math.hypot(dx, dy)),
+            0.1,
+            4,
+          );
+          next.zoom = Math.round(free * 100) / 100;
+          if (shift) {
+            const snapped = snapZoom(
+              free,
+              [cx, cy],
+              extent(a / zoom, b / zoom, rotation),
+              [width, height],
+              Math.hypot(a, b) / zoom,
+            );
+            // 合ったときは 1% に丸めない。丸めると端が画面の端からずれる。
+            if (snapped.zoom !== free) next.zoom = round(snapped.zoom);
+            lines = snapped.guides;
+          }
         } else {
           const delta = Math.atan2(dy + my, dx + mx) - Math.atan2(dy, dx);
-          next.rotation =
-            ((Math.round(rotation + (delta * 180) / Math.PI) + 540) % 360) -
-            180;
+          const free = rotation + (delta * 180) / Math.PI;
+          next.rotation = shift
+            ? snapRotation(free)
+            : ((Math.round(free) + 540) % 360) - 180;
         }
+        setGuides(lines);
         onChange(next);
       },
-      options,
+      controller.signal,
     );
   }
   function corner(i: number, j: number) {
@@ -221,6 +251,7 @@ export function Transform({
           <path d="M8.5 1v5m0 5v5M1 8.5h5m5 0h5" />
         </svg>
       </div>
+      <SnapGuides lines={guides} />
       {rotateHandle(-1, -1)}
       {rotateHandle(1, -1)}
       {rotateHandle(-1, 1)}
