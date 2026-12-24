@@ -1,3 +1,5 @@
+import { clipVideos } from "./clipVideos";
+import { upcoming } from "./upcoming";
 import { LayerTransform } from "./LayerTransform";
 import { dragItem } from "./itemDrag";
 import { SnapGuides } from "./SnapGuides";
@@ -16,7 +18,6 @@ import {
   db,
   frameSize,
   layersAt,
-  movie,
   notice,
   persist,
   project,
@@ -27,7 +28,6 @@ import {
   ui,
   type Point,
 } from "./model";
-import { file } from "./storage";
 import type { Param, Value } from "./adMode";
 import { keys } from "./keys";
 let rec: Awaited<ReturnType<typeof recording>> | undefined;
@@ -356,7 +356,7 @@ function playback(
   out: HTMLCanvasElement,
   boxes: (b: ReturnType<typeof draw>) => void,
 ) {
-  const videos = new Map<string, HTMLVideoElement>(),
+  const videos = clipVideos(),
     music = new Audio();
   let raf = 0,
     last = 0,
@@ -370,7 +370,7 @@ function playback(
     if (!ui.playing || ui.busy || !d) {
       last = 0;
       music.pause();
-      videos.forEach((v) => v.pause());
+      videos.pause();
     }
     if (ui.busy) return;
     if (!d) ui.playing = false;
@@ -382,51 +382,27 @@ function playback(
       }
       render();
     }
-    last = ui.playing ? now : 0;
-    const active = previewLayers(d);
-    for (const [id, v] of videos)
-      if (!active.some(({ c }) => c.id === id)) {
-        v.pause();
-        v.onerror = null;
-        v.removeAttribute("src");
-        v.load();
-        videos.delete(id);
-      }
+    const active = previewLayers(d),
+      next = upcoming(p.clips, active, ui.time);
+    videos.keep(active, next);
+    for (const { c, wait } of next) videos.prepare(c, wait, ui.playing, now);
     const frames = [];
-    for (const { c, time } of active) {
-      const info = take(c.take);
-      let video = videos.get(c.id);
-      if (!video) {
-        video = document.createElement("video");
-        video.preload = "auto";
-        video.onerror = () => notice(video?.error?.message);
-        video.src = file(movie(c.take));
-        video.preservesPitch = false;
-        videos.set(c.id, video);
-      }
-      if (!ui.playing) video.pause();
-      if (video.readyState < 1) continue;
-      video.playbackRate = c.speed;
-      video.volume = c.muted
-        ? 0
-        : c.volume * (info.audioOnly ? 1 : p.gameVolume);
-      const target = Math.min(time, Math.max(0, video.duration - 0.001));
-      if (
-        !video.seeking &&
-        Math.abs(video.currentTime - target) > (ui.playing ? 0.08 : 0.0001)
-      )
-        video.currentTime = target;
-      if (ui.playing && video.paused && !video.ended)
-        void video.play().catch(() => {});
-      if (!c.hidden && !info.audioOnly && c.opacity && video.readyState >= 2)
+    for (const layer of active) {
+      const { c, time } = layer,
+        info = take(c.take),
+        volume = c.muted ? 0 : c.volume * (info.audioOnly ? 1 : p.gameVolume),
+        source = videos.sync(layer, volume, ui.playing, now);
+      if (source && !c.hidden && !info.audioOnly && c.opacity)
         frames.push({
           ...info,
-          source: video,
+          source,
           time,
           opacity: c.opacity,
           transform: c.transform,
         });
     }
+    // 動画が動き出すまで時計を進めない。遅れたまま進めると、シークを繰り返す。
+    last = ui.playing && !videos.waiting(active, now) ? now : 0;
     if (song !== b.asset) {
       music.pause();
       song = b.asset;
@@ -451,6 +427,6 @@ function playback(
   return () => {
     cancelAnimationFrame(raf);
     music.pause();
-    videos.forEach((v) => v.pause());
+    videos.pause();
   };
 }
