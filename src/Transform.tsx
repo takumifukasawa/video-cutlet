@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { dragHistory } from "./history";
+import { placeHandle, scaleCursor } from "./transformHandles";
 
 export type TransformValue = { game: number[]; zoom: number; rotation: number };
 type Tool = "move" | "scale" | "rotate";
@@ -40,12 +41,15 @@ export function Transform({
   onChange,
   width,
   height,
+  margin = [24, 24],
   labels,
 }: {
   value: TransformValue;
   onChange: (next: TransformValue) => void;
   width: number;
   height: number;
+  /** 画面の左右と上下に見えている余白（px）。 */
+  margin?: [number, number];
   labels: Record<Tool, string>;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -136,20 +140,17 @@ export function Transform({
       options,
     );
   }
-  // 角の位置。枠が画面より大きいときは画面の縁に寄せる。
   function corner(i: number, j: number) {
-    return {
-      left: limit(
+    const [left, top] = placeHandle(
+      [cx, cy],
+      [
         cx + i * a * Math.cos(angle) - j * b * Math.sin(angle),
-        0,
-        width,
-      ),
-      top: limit(
         cy + i * a * Math.sin(angle) + j * b * Math.cos(angle),
-        0,
-        height,
-      ),
-    };
+      ],
+      [width, height],
+      margin,
+    );
+    return { left, top };
   }
   function scaleHandle(i: number, j: number) {
     return (
@@ -159,7 +160,9 @@ export function Transform({
         title={labels.scale}
         style={{
           ...corner(i, j),
-          cursor: i === j ? "nwse-resize" : "nesw-resize",
+          cursor: scaleCursor(
+            rotation + (Math.atan2(j * b, i * a) * 180) / Math.PI,
+          ),
         }}
         onPointerDown={(e) => start(e, "scale")}
       />
