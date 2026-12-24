@@ -13,6 +13,7 @@ import {
   undo,
 } from "./model";
 import { toggle } from "./Preview";
+import { rippleItems } from "./itemRange";
 import { rippleCut, rippleTime } from "./ripple";
 export function seek(t: number) {
   ui.playing = false;
@@ -45,7 +46,14 @@ export function split() {
     ui.clip = r.id;
   });
 }
+/** 選んだ文字・画像・図形を消す。クリップを選んでいるときはクリップが優先される。 */
+function removeItem() {
+  const { items } = project().visual,
+    i = items.findIndex((i) => i.id === ui.selected);
+  if (i >= 0) change(() => items.splice(i, 1));
+}
 export function duplicate(remove = false) {
+  if (remove && !ui.clip) return removeItem();
   const list = project().clips,
     i = list.findIndex((c) => c.id === ui.clip);
   if (i < 0 || list[i].locked) return;
@@ -68,6 +76,7 @@ export function ripple() {
   ui.time = rippleTime(ui.time, from, to);
   change(() => {
     p.clips = rippleCut(p.clips, from, to, copyClip, uid);
+    p.visual.items = rippleItems(p.visual.items, from, to);
     ui.clip = "";
   });
 }

@@ -1,6 +1,9 @@
 import { preferences, translate } from "./preferences";
 import { TransformFields } from "./TransformFields";
 import { Panel, field, Upload } from "./Controls";
+import { ItemRangeFields } from "./ItemRangeFields";
+import { ShapeFields } from "./ShapeFields";
+import { newShape } from "./shapes";
 import {
   change,
   fonts,
@@ -19,6 +22,8 @@ function Layer({ i }: { i: Item }) {
     <>
       {i.asset ? (
         f.range("width", translate("幅", "Width"), 0.05)
+      ) : i.shape ? (
+        <ShapeFields i={i} shape={i.shape} />
       ) : (
         <>
           <textarea
@@ -68,6 +73,7 @@ function Layer({ i }: { i: Item }) {
           ? ["None", "Pop", "Bounce", "Wobble", "Blink"]
           : undefined,
       )}
+      {db.edit && <ItemRangeFields i={i} />}
     </>
   );
 }
@@ -102,6 +108,22 @@ export function Visual() {
         <div>
           <button onClick={() => append(item())}>
             {translate("＋ 文字", "＋ Text")}
+          </button>
+          <button
+            onClick={() =>
+              append({
+                ...item(),
+                name: translate("図形", "Shape"),
+                text: "",
+                y: 0.5,
+                fill: "#ff5a4f",
+                strokeWidth: 0,
+                shadow: false,
+                shape: newShape(),
+              })
+            }
+          >
+            {translate("＋ 図形", "＋ Shape")}
           </button>
           <Upload
             accept="image/*"
@@ -144,7 +166,9 @@ export function Visual() {
                 {n < 0 ? "↑" : "↓"}
               </button>
             ))}
-            <button onClick={() => append({ ...i, id: uid() })}>
+            <button
+              onClick={() => append({ ...structuredClone(i), id: uid() })}
+            >
               {translate("複製", "Duplicate")}
             </button>
             <button onClick={() => change(() => list.splice(k, 1))}>

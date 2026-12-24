@@ -33,9 +33,11 @@ import {
   ImportFailures,
   LostAudio,
 } from "./ImportIssues";
+import { FrameSize } from "./FrameSize";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
 import { Visual } from "./Visual";
+import { ItemTracks } from "./ItemTracks";
 import { Ruler } from "./Ruler";
 import { TAIL } from "./timelineScale";
 import { TimelineZoom } from "./TimelineZoom";
@@ -257,7 +259,14 @@ function Export() {
         href: result.href,
         download: result.download,
       }).click();
-      notice(translate("書き出しました", "Export complete"));
+      notice(
+        result.hevc
+          ? translate(
+              "書き出しました。H.264 で扱えない大きさのため、形式は HEVC です",
+              "Export complete. Saved as HEVC because the size is too large for H.264",
+            )
+          : translate("書き出しました", "Export complete"),
+      );
     } catch (e) {
       notice(e);
     } finally {
@@ -267,13 +276,14 @@ function Export() {
   }
   return (
     <Panel title={translate("書き出し", "Export")}>
+      <FrameSize />
       {f.select(
         "scale",
-        translate("サイズ", "Size"),
+        translate("書き出すサイズ", "Export size"),
         [0.5, 1],
         [
-          translate("録画サイズの半分", "Half resolution"),
-          translate("録画サイズ", "Full resolution"),
+          translate("画面サイズの半分", "Half"),
+          translate("画面サイズと同じ", "Full"),
         ],
       )}
       {f.select("fps", "fps", [60, 30])}
@@ -489,6 +499,7 @@ export function Tracks() {
             zoom={z}
             gutter={gutter}
           />
+          <ItemTracks gutter={gutter} />
           {clips.map((c, index) => {
             const info = take(c.take);
             function toggle(

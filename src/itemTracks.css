@@ -1,0 +1,42 @@
+.item-row {
+  position: relative;
+  height: 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--field);
+}
+.item-row.selected .layer-label {
+  background: var(--clip);
+}
+.item-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 5px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0 12px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  cursor: grab;
+}
+.item-row.selected .item-bar {
+  border-color: var(--accent);
+}
+.item-bar.off {
+  opacity: 0.5;
+}
+.item-bar i {
+  position: absolute;
+  left: 0;
+  width: 8px;
+  height: 100%;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  cursor: ew-resize;
+}
+.item-bar i:last-child {
+  left: auto;
+  right: 0;
+}

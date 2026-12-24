@@ -81,6 +81,37 @@ test("音声だけの配置と素材の無いクリップでも変換できる",
   expect(next.lines.map((l: any) => l.project.frame)).toEqual([null, null]);
 });
 
+test("寸法を短い辺が 1600 の画面での値に直し、見た目の大きさを保つ", () => {
+  const line = (frame: number[] | null) => ({
+    project: {
+      clips: [],
+      frame,
+      visual: {
+        ...visual,
+        radius: 54,
+        hand: { size: 220, dx: 0.5 },
+        items: [{ text: "文字", size: 108, strokeWidth: 0, width: 0.5 }],
+      },
+    },
+  });
+  const old = {
+    version: 2,
+    settings: { aspect: "9:16" },
+    takes: [],
+    lines: [line([1600, 2000]), line([1920, 1080]), line(null)],
+  };
+  const [same, wide, empty] = migrate(old)!.lines.map((l: any) => l.project);
+  expect(same).toEqual(old.lines[0].project);
+  // 1080 / 1600 を掛けると元の px に戻る。
+  expect(wide.visual).toMatchObject({
+    radius: 80,
+    hand: { size: 325.93, dx: 0.5 },
+    items: [{ text: "文字", size: 160, strokeWidth: 0, width: 0.5 }],
+  });
+  // 映像を置く前は、録画の比率の設定が画面サイズになる。
+  expect(empty.visual).toEqual(wide.visual);
+});
+
 test("新しい形式は開かない", () => {
   expect(migrate({ version: VERSION + 1, takes: [], lines: [] })).toBeNull();
 });

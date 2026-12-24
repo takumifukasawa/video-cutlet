@@ -4,7 +4,8 @@ import {
   Output,
   StreamTarget,
 } from "mediabunny";
-import { audioCodec, encodeAudio, videoSource } from "./encode";
+import { translate } from "./preferences";
+import { audioCodec, encodeAudio, exportCodec, videoSource } from "./encode";
 
 const lock = (name: string) => "cutlet-export-" + name;
 const folder = async () =>
@@ -52,6 +53,14 @@ export async function exportFile(
   frames: number,
   sound: AudioBuffer,
 ) {
+  const format = await exportCodec(el.width, el.height, fps);
+  if (!format)
+    throw Error(
+      translate(
+        `${el.width} × ${el.height} は大きすぎるため書き出せません。画面サイズか書き出しのサイズを小さくしてください`,
+        `${el.width} × ${el.height} is too large to export. Choose a smaller canvas or export size`,
+      ),
+    );
   const codec = await audioCodec(),
     packets = await encodeAudio(sound, codec),
     { handle, release } = await createFile();
@@ -63,7 +72,7 @@ export async function exportFile(
         chunked: true,
       }),
     });
-    const video = videoSource(el, fps, false),
+    const video = videoSource(el, fps, false, format),
       audio = new EncodedAudioPacketSource(codec);
     out.addVideoTrack(video, { frameRate: fps, maximumPacketCount: frames });
     out.addAudioTrack(audio, { maximumPacketCount: packets.length });
@@ -82,7 +91,7 @@ export async function exportFile(
       async finish() {
         await addSound(Infinity);
         await out.finalize();
-        return { file: await handle.getFile(), release };
+        return { file: await handle.getFile(), release, format };
       },
       async cancel() {
         await out.cancel().catch(() => {});

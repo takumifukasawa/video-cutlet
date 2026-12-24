@@ -2,6 +2,7 @@ import { clipVideos } from "./clipVideos";
 import { upcoming } from "./upcoming";
 import { LayerTransform } from "./LayerTransform";
 import { dragItem } from "./itemDrag";
+import { itemsAt } from "./itemRange";
 import { SnapGuides } from "./SnapGuides";
 import { noLines } from "./transformSnap";
 import { translate } from "./preferences";
@@ -425,7 +426,18 @@ function playback(
         } else music.pause();
       }
     }
-    boxes(draw(out, frames, p.visual, ui.time, 1, ui.placing));
+    // 終わりで止めたときは、最後のコマを出す。
+    const items = itemsAt(p.visual.items, Math.min(ui.time, d - 1e-8));
+    boxes(
+      draw(
+        out,
+        frames,
+        { ...p.visual, items: d ? items : p.visual.items },
+        ui.time,
+        1,
+        ui.placing,
+      ),
+    );
   }
   tick();
   return () => {

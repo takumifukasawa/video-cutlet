@@ -11,6 +11,7 @@ import {
 import { audioCodec, encodeAudio, videoSource } from "./encode";
 import { scheduleVolume } from "./edgeFades";
 import { exportFile } from "./exportFile";
+import { itemsAt } from "./itemRange";
 import { inspectMedia } from "./importChecks";
 import { canvas, draw, prepare } from "./draw";
 import { type Tap } from "./adMode";
@@ -337,7 +338,13 @@ export async function exportMovie(
             transform: c.transform,
           });
       }
-      draw(out, frames, visual, t, scale);
+      draw(
+        out,
+        frames,
+        { ...visual, items: itemsAt(visual.items, t) },
+        t,
+        scale,
+      );
       await target.frame(t);
       for (const { c } of active)
         if ((n + 1) / fps >= c.at + length(c)) {
@@ -356,6 +363,7 @@ export async function exportMovie(
   const href = URL.createObjectURL(result.file);
   return {
     href,
+    hevc: result.format === "hevc",
     release() {
       URL.revokeObjectURL(href);
       result.release();

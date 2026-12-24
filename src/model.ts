@@ -8,6 +8,8 @@ import {
 } from "./preferences";
 import type { Value } from "./adMode";
 import { cloneTransform, fitBox, type TransformValue } from "./layerGeometry";
+import type { ItemRange } from "./itemRange";
+import type { Shape } from "./shapes";
 import { outputFps } from "./frameRate";
 import { migrate, VERSION } from "./migrate";
 import { base, fail, file, load, read, save, useData } from "./storage";
@@ -44,7 +46,7 @@ export const item = (asset = "", name = "") => ({
   bandColor: "#000000",
   bandAlpha: 0.6,
 });
-export type Item = ReturnType<typeof item>;
+export type Item = ReturnType<typeof item> & ItemRange & { shape?: Shape };
 export type Point = { t: number; x: number; y: number; down: boolean };
 export type Take = {
   audioOnly?: boolean;
