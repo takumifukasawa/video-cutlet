@@ -10,6 +10,7 @@ import {
   CanvasSink,
 } from "mediabunny";
 import { audioCodec, encodeAudio, videoSource } from "./encode";
+import { scheduleVolume } from "./edgeFades";
 import { exportFile } from "./exportFile";
 import { canvas, draw, prepare } from "./draw";
 import { type Tap } from "./adMode";
@@ -224,7 +225,7 @@ async function mix(p: Project, d: number) {
     src.buffer = sound.buffer;
     src.playbackRate.value = c.speed;
     const g = ctx.createGain();
-    g.gain.value = c.volume;
+    scheduleVolume(g.gain, c, heard);
     src.connect(g).connect(take(c.take).audioOnly ? ctx.destination : volume);
     src.start(c.at, c.start - sound.start);
     src.stop(c.at + length(c));
