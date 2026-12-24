@@ -9,6 +9,7 @@ import {
   CanvasSink,
 } from "mediabunny";
 import { audioCodec, encodeAudio, videoSource } from "./encode";
+import { exportFrames, sliceSound } from "./exportRange";
 import { fadeAt } from "./clipFades";
 import { scheduleVolume } from "./edgeFades";
 import { exportFile } from "./exportFile";
@@ -200,8 +201,9 @@ export function gain(b: Project["bgm"], t: number, d: number) {
     )
   );
 }
-async function mix(p: Project, d: number) {
-  const ctx = new OfflineAudioContext(2, Math.ceil(d * 48000), 48000);
+/** 先頭から end 秒までの音声を作る。d は全体の長さ。 */
+async function mix(p: Project, d: number, end: number) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(end * 48000), 48000);
   const volume = ctx.createGain();
   volume.gain.value = p.gameVolume;
   volume.connect(ctx.destination);
@@ -275,7 +277,7 @@ export async function importMedia(f: File): Promise<Take> {
   };
 }
 
-async function* framesFor(c: Clip, fps: number, count: number) {
+async function* framesFor(c: Clip, fps: number, first: number, end: number) {
   const input = new Input({
     source: mediaSource(file(movie(c.take))),
     formats: ALL_FORMATS,
@@ -285,8 +287,8 @@ async function* framesFor(c: Clip, fps: number, count: number) {
       origin = await track.getFirstTimestamp();
     function* times() {
       for (
-        let n = Math.floor(c.at * fps);
-        n < count && n / fps < c.at + length(c);
+        let n = Math.max(first, Math.floor(c.at * fps));
+        n < end && n / fps < c.at + length(c);
         n++
       ) {
         if (n / fps >= c.at)
@@ -314,20 +316,36 @@ export async function exportMovie(
     d = total(p.clips);
   const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
   const out = canvas(even(w), even(h)),
-    count = Math.ceil(d * fps - 1e-7),
+    span = exportFrames(p.range, d, fps),
     streams = new Map<string, ReturnType<typeof framesFor>>();
+  if (!span)
+    throw Error(
+      translate(
+        "書き出しの範囲が動画の終わりより後ろにあります。範囲を直してください",
+        "The export range starts after the video ends. Change the range",
+      ),
+    );
+  const { first, last, all } = span,
+    count = last - first,
+    cut = last < all;
   await prepare(visual);
-  const target = await exportFile(out, fps, count, await mix(p, d));
+  const sound = sliceSound(
+      await mix(p, d, cut ? last / fps : d),
+      first / fps,
+      cut,
+    ),
+    target = await exportFile(out, fps, count, sound);
   let result: Awaited<ReturnType<typeof target.finish>>;
   try {
-    for (let n = 0; n < count; n++) {
+    for (let n = first; n < last; n++) {
       const t = n / fps,
         active = layersAt(t, p.clips),
         frames = [];
       for (const { c, time } of active) {
         const info = take(c.take);
         if (c.hidden || info.audioOnly || !c.opacity) continue;
-        if (!streams.has(c.id)) streams.set(c.id, framesFor(c, fps, count));
+        if (!streams.has(c.id))
+          streams.set(c.id, framesFor(c, fps, first, last));
         const stream = streams.get(c.id)!;
         const { value: source } = await stream.next();
         if (source)
@@ -347,13 +365,13 @@ export async function exportMovie(
         t,
         scale,
       );
-      await target.frame(t);
+      await target.frame((n - first) / fps);
       for (const { c } of active)
         if ((n + 1) / fps >= c.at + length(c)) {
           await streams.get(c.id)?.return(undefined);
           streams.delete(c.id);
         }
-      progress(Math.floor(((n + 1) / count) * 95));
+      progress(Math.floor(((n + 1 - first) / count) * 95));
     }
     result = await target.finish();
   } catch (error) {

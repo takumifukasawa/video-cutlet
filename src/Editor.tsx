@@ -34,6 +34,7 @@ import {
   LostAudio,
 } from "./ImportIssues";
 import { FadeFields, FadeMarks } from "./FadeFields";
+import { ExportRangeFields, ExportRangeMarks } from "./ExportRangeFields";
 import { FrameSize } from "./FrameSize";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
@@ -288,6 +289,7 @@ function Export() {
         ],
       )}
       {f.select("fps", "fps", [60, 30])}
+      <ExportRangeFields />
       <button className="primary" disabled={!p.clips.length} onClick={run}>
         {translate("MP4 を書き出す", "Export MP4")}
       </button>
@@ -582,6 +584,7 @@ export function Tracks() {
               </div>
             );
           })}
+          <ExportRangeMarks gutter={gutter} zoom={z} />
           {bgm.asset && (
             <div className="sound" style={{ marginLeft: gutter, width: d * z }}>
               ♫ {bgm.name}

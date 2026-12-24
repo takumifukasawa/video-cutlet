@@ -107,6 +107,8 @@ export function timeline(name: string) {
     project: {
       clips: [] as Clip[],
       frame: null as number[] | null,
+      /** 書き出す範囲（秒）。無ければ全体。 */
+      range: undefined as ItemRange | undefined,
       bgm: {
         asset: "",
         name: "",

@@ -13,6 +13,7 @@ import {
   undo,
 } from "./model";
 import { toggle } from "./Preview";
+import { rippleRange } from "./exportRange";
 import { rippleVisual } from "./subtitles";
 import { rippleCut, rippleTime } from "./ripple";
 export function seek(t: number) {
@@ -87,6 +88,7 @@ export function ripple() {
   change(() => {
     p.clips = rippleCut(p.clips, from, to, copyClip, uid);
     p.visual.items = rippleVisual(p.visual.items, from, to);
+    p.range = rippleRange(p.range, from, to);
     ui.clip = "";
   });
 }

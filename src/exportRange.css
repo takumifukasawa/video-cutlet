@@ -1,0 +1,8 @@
+.unexported {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: #0008;
+  pointer-events: none;
+}
