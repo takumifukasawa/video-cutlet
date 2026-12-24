@@ -4,6 +4,7 @@ import {
   clamp,
   db,
   layersAt,
+  length,
   project,
   render,
   total,
@@ -12,6 +13,7 @@ import {
   undo,
 } from "./model";
 import { toggle } from "./Preview";
+import { rippleCut, rippleTime } from "./ripple";
 export function seek(t: number) {
   ui.playing = false;
   ui.time = clamp(t, 0, total());
@@ -53,6 +55,20 @@ export function duplicate(remove = false) {
       ui.clip = "";
     } else list.splice(i, 0, copyClip(list[i], { id: (ui.clip = uid()) }));
     ui.playing = false;
+  });
+}
+/** 選んだクリップの区間を全レイヤーから除き、後ろを詰める。 */
+export function ripple() {
+  const p = project(),
+    c = p.clips.find((c) => c.id === ui.clip);
+  if (!c || c.locked) return;
+  const from = c.at,
+    to = c.at + length(c);
+  ui.playing = false;
+  ui.time = rippleTime(ui.time, from, to);
+  change(() => {
+    p.clips = rippleCut(p.clips, from, to, copyClip, uid);
+    ui.clip = "";
   });
 }
 export function keys(e: KeyboardEvent) {
@@ -97,8 +113,10 @@ export function keys(e: KeyboardEvent) {
   else if (key === "home" || key === "end") seek(key === "home" ? 0 : total());
   else if (key === " ") play();
   else if (key === "s") split();
-  else if (["backspace", "delete"].includes(key)) duplicate(true);
-  else return;
+  else if (["backspace", "delete"].includes(key)) {
+    if (e.shiftKey) ripple();
+    else duplicate(true);
+  } else return;
   e.preventDefault();
   e.stopPropagation();
 }

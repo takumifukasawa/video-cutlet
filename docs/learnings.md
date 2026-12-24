@@ -37,3 +37,22 @@
 - 原因 — video 要素は play() から動き出すまで数十ミリ秒かかる。その間に時計を進めると、遅れを直すシークで映像が消え、また遅れる。
 - 対処 — `src/clipVideos.ts` で、動画が動き出すまで時計を止める。次のクリップは切れ目の前から無音で動かす。描かない video は絵が更新されず古いコマが残るため、待機中も 1×1 の canvas に描く。
 - 再発したら — `playback.spec.ts` を実行する。素材 `fixtures/time-gray.mp4` は 1 コマごとに明るくなるので、canvas の明るさと各 video の currentTime を並べて記録すると、どのコマが出ているか分かる。
+
+## 2026-12-24 動画を開いてもエラーにならず、映像だけ出ない
+
+- 症状 — ProRes や MPEG-4 Part 2 の動画を video 要素で開くと、エラーにならず音声だけが再生される。
+- 原因 — video 要素は、映像の形式に対応していなくても音声を再生できれば `loadeddata` を出す。このとき `videoWidth` は 0 になる。
+- 再発したら — `src/importChecks.ts` の `playable` を見て、`importChecks.spec.ts` を実行する。
+
+## 2026-12-24 project.json が途中で切れた JSON として読まれる
+
+- 症状 — 保存と同時に `project.json` を読むと、`Unterminated string in JSON` になる。ファイル自体は壊れていない。
+- 原因 — `express.static` は大きさを調べてからファイルを開く。その間に `rename` で置き換わると、新しい内容が古い長さで切れる。
+- 対処 — `server.mjs` で、`project.json` は一度に読んでから返す。書き換えるファイルを `express.static` で配信しない。
+- 再発したら — `projects.spec.ts` の「保存と同時に読んでも」を実行する。
+
+## 2026-12-24 大文字と小文字だけが違うファイル名で型検査が落ちる
+
+- 症状 — `src/waveform.ts` と `src/Waveform.tsx` を置くと、tsc が TS1149 と TS1261 を出した。
+- 原因 — macOS の標準のファイルシステムは大文字と小文字を区別せず、`./Waveform` が `waveform.ts` に解決される。
+- 対処 — 部品と計算のファイルは別の名前にする（`Waveform.tsx` と `wavePeaks.ts`）。

@@ -12,9 +12,10 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ports } from "./testPorts";
 
 // 引数なしの起動を調べるため、共有のサーバーとは別に立てる。dist は build 済みのものを使う。
-const port = 4310,
+const port = ports.projects,
   origin = "http://127.0.0.1:" + port,
   studio = origin + "/__studio/";
 let root = "",
@@ -319,4 +320,39 @@ test("512MB を超える素材を保存でき、途中で切れたら何も残�
   await rm(join(takes, "0b.mp4"));
   await expect(upload("0c.mp4", 2, true)).rejects.toThrow();
   await expect.poll(() => readdir(takes)).toEqual([]);
+});
+
+test("保存と同時に読んでも、project.json が途中で切れない", async ({
+  page,
+}) => {
+  await create(page, "同時の読み書き");
+  await expect(page.getByText("＋ 動画・音声を読み込む")).toBeVisible();
+  await page.goto("about:blank");
+  const url =
+    studio +
+    "projects/" +
+    encodeURIComponent("同時の読み書き") +
+    "/data/project.json";
+  const write = (size: number) =>
+    fetch(url, {
+      method: "PUT",
+      headers: { origin },
+      body: JSON.stringify({ version: 2, text: "x".repeat(size) }),
+    });
+  expect((await write(10)).status).toBe(204);
+  let writing = true;
+  const writes = (async () => {
+    for (let n = 0; n < 200; n++) await write(n % 2 ? 10 : 50000);
+    writing = false;
+  })();
+  const sizes = new Set<number>();
+  while (writing)
+    await Promise.all(
+      Array.from({ length: 8 }, async () => {
+        const text = await (await fetch(url)).text();
+        sizes.add(JSON.parse(text).text.length);
+      }),
+    );
+  await writes;
+  expect([...sizes].sort()).toEqual([10, 50000]);
 });

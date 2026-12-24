@@ -26,10 +26,20 @@ import {
   type Clip,
 } from "./model";
 import { Confirm, field, Panel } from "./Controls";
-import { duplicate, play, seek, split } from "./keys";
+import { duplicate, play, ripple, seek, split } from "./keys";
+import {
+  addFailure,
+  clearFailures,
+  ImportFailures,
+  LostAudio,
+} from "./ImportIssues";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
 import { Visual } from "./Visual";
+import { Ruler } from "./Ruler";
+import { TAIL } from "./timelineScale";
+import { TimelineZoom } from "./TimelineZoom";
+import { Waveform } from "./Waveform";
 export function Library() {
   return (
     <aside className="library">
@@ -43,6 +53,7 @@ export function Library() {
           onChange={async (e) => {
             const files = Array.from(e.target.files ?? []);
             e.target.value = "";
+            clearFailures();
             for (const f of files) {
               try {
                 ui.busy = translate("読み込み中 ", "Importing ") + f.name;
@@ -50,7 +61,7 @@ export function Library() {
                 db.takes.unshift(await importMedia(f));
                 await persist();
               } catch (error) {
-                notice(error);
+                addFailure(f.name, error);
               } finally {
                 ui.busy = "";
                 render();
@@ -59,6 +70,7 @@ export function Library() {
           }}
         />
       </label>
+      <ImportFailures />
       {!db.takes.length && (
         <p>
           {config.game
@@ -88,6 +100,7 @@ export function Library() {
               ? translate("音声", "Audio")
               : t.width + "×" + t.height}
           </small>
+          <LostAudio t={t} />
           <small>
             {db.lines
               .map((l) => {
@@ -422,7 +435,6 @@ export function Tracks() {
       el.onpointermove = null;
     };
   }
-  const step = z < 30 ? 5 : 1;
   return (
     <footer>
       <div>
@@ -453,34 +465,30 @@ export function Tracks() {
         <button onClick={() => duplicate(true)}>
           {translate("削除", "Delete")}
         </button>
+        <button
+          title={translate(
+            "選んだクリップの区間を、ロックしていない全レイヤーから除いて後ろを詰める（Shift+Delete）",
+            "Remove the selected clip's time range from all unlocked layers and close the gap (Shift+Delete)",
+          )}
+          onClick={ripple}
+        >
+          {translate("削除して詰める", "Ripple delete")}
+        </button>
         <span className="grow" />
-        <label>
-          {translate("倍率", "Zoom")}
-          <Slider
-            min={10}
-            max={300}
-            value={z}
-            onChange={(e) => {
-              ui.zoom = +e.target.value;
-              render();
-            }}
-          />
-        </label>
+        <TimelineZoom scroll={scroll} gutter={gutter} duration={d} />
       </div>
       <div ref={scroll} className="scroll">
         <div
           className="track"
-          style={{ width: gutter + d * z + 80 }}
+          style={{ width: gutter + d * z + TAIL }}
           onPointerDown={drag}
         >
-          <div className="ruler">
-            <div className="layer-label">{translate("レイヤー", "Layers")}</div>
-            {Array.from({ length: Math.floor(d / step) + 1 }, (_, i) => (
-              <small key={i} style={{ left: gutter + i * step * z }}>
-                {i * step}s
-              </small>
-            ))}
-          </div>
+          <Ruler
+            label={translate("レイヤー", "Layers")}
+            duration={d}
+            zoom={z}
+            gutter={gutter}
+          />
           {clips.map((c, index) => {
             const info = take(c.take);
             function toggle(
@@ -540,6 +548,17 @@ export function Tracks() {
                 >
                   <i data-edge="left" />
                   {info.thumb && <img draggable={false} src={info.thumb} />}
+                  {!info.silent && (
+                    <Waveform
+                      take={info}
+                      at={c.at}
+                      start={c.start}
+                      end={c.end}
+                      speed={c.speed}
+                      zoom={z}
+                      gutter={gutter}
+                    />
+                  )}
                   <span>
                     {info.audioOnly ? "♫ " : ""}
                     {info.name}　×{c.speed}　{length(c).toFixed(2)}s
