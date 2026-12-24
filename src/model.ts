@@ -8,6 +8,7 @@ import {
 } from "./preferences";
 import type { Value } from "./adMode";
 import { cloneTransform, fitBox, type TransformValue } from "./layerGeometry";
+import { outputFps } from "./frameRate";
 import { migrate, VERSION } from "./migrate";
 import { base, fail, file, load, read, save, useData } from "./storage";
 export const uid = () => crypto.randomUUID() as string;
@@ -50,6 +51,10 @@ export type Take = {
   silent?: boolean;
   /** 読み込んだ素材。録画したテイクには付けない。 */
   imported?: boolean;
+  /** 音声はあるが、デコードできないため使わない。silent も付ける。 */
+  lostAudio?: boolean;
+  /** 最も速く動く部分の fps。以前に作ったテイクと、調べられなかった素材には無い。 */
+  fps?: number;
   id: string;
   name: string;
   width: number;
@@ -194,7 +199,12 @@ export function fitTake(t: Take, box = fullFrame) {
 }
 export function add(t: Take, at = total()) {
   const p = project();
-  if (!t.audioOnly) p.frame ??= [t.width, t.height];
+  if (!t.audioOnly) {
+    // 最初の映像に合わせる。後から置いた映像では変えない。
+    if (t.fps && !p.frame && p.clips.every((c) => take(c.take).audioOnly))
+      p.fps = outputFps(t.fps);
+    p.frame ??= [t.width, t.height];
+  }
   // 録画したテイクは録画画面の見た目を引き継ぐ。
   const transform =
     config.game && !t.imported
