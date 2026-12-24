@@ -9,6 +9,7 @@ import {
   add,
   change,
   clamp,
+  config,
   db,
   length,
   notice,
@@ -53,10 +54,15 @@ export function Library() {
       </label>
       {!db.takes.length && (
         <p>
-          {translate(
-            "録画したテイクがここに表示されます。",
-            "Recorded takes will appear here.",
-          )}
+          {config.game
+            ? translate(
+                "録画したテイクがここに表示されます。",
+                "Recorded takes will appear here.",
+              )
+            : translate(
+                "読み込んだ動画と音声がここに表示されます。",
+                "Imported video and audio will appear here.",
+              )}
         </p>
       )}
       {db.takes.map((t) => (

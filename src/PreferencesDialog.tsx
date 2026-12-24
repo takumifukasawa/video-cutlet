@@ -121,8 +121,8 @@ export function PreferencesDialog() {
         </fieldset>
         <p>
           {translate(
-            "テーマと表示言語はすべてのゲームで共通です。",
-            "Theme and language apply to all games.",
+            "テーマと表示言語はすべてのプロジェクトで共通です。",
+            "Theme and language apply to all projects.",
           )}
         </p>
         {failed && (

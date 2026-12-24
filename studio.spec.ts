@@ -133,7 +133,7 @@ test("デモの録画・再読込・編集・書き出し", async ({ page }, tes
   await page.getByText("MP4 を書き出す").click();
   await (await download).saveAs(testInfo.outputPath("out.mp4"));
   const result = await page.evaluate(async () => {
-    const data = await (await fetch("data/project.json")).json();
+    const data = await (await fetch("projects/test/data/project.json")).json();
     const v = document.createElement("video");
     v.src = document.querySelector("a")!.href;
     await new Promise<void>((resolve, reject) => {

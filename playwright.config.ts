@@ -16,10 +16,9 @@ export default defineConfig({
       url: "http://127.0.0.1:4297/",
     },
     {
-      env: { CUTLET_TEST_PROFILE: "1" },
+      env: { CUTLET_PROJECTS: "projects/.test/" + Date.now() },
       command:
-        "node server.mjs --game http://127.0.0.1:4297 --port 4298 --project test-" +
-        Date.now(),
+        "node server.mjs --game http://127.0.0.1:4297 --port 4298 --project test",
       url: baseURL,
     },
   ],

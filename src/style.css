@@ -788,3 +788,20 @@ header button[aria-label]:is(:hover, :focus-visible)::after,
   stroke: var(--transform-line);
   filter: drop-shadow(0 0 1px var(--transform-paper));
 }
+.project-link strong {
+  display: block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: normal;
+}
+.fatal {
+  margin: 48px auto;
+  max-width: 480px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.fatal a {
+  color: var(--accent);
+}
