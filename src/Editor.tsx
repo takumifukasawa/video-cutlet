@@ -37,6 +37,7 @@ import { FrameSize } from "./FrameSize";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
 import { Visual } from "./Visual";
+import { ItemTracks } from "./ItemTracks";
 import { Ruler } from "./Ruler";
 import { TAIL } from "./timelineScale";
 import { TimelineZoom } from "./TimelineZoom";
@@ -498,6 +499,7 @@ export function Tracks() {
             zoom={z}
             gutter={gutter}
           />
+          <ItemTracks gutter={gutter} />
           {clips.map((c, index) => {
             const info = take(c.take);
             function toggle(

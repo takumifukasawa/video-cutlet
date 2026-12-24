@@ -7,6 +7,7 @@ import {
   clamp,
 } from "./model";
 import { cloneTransform, type TransformValue } from "./layerGeometry";
+import { drawShape } from "./shapes";
 import { unit } from "./resize";
 import { base } from "./storage";
 const images = new Map<string, HTMLImageElement>();
@@ -145,10 +146,14 @@ export function draw(
       im = i.asset ? image(asset(i.asset)) : null;
     const width = im
         ? W * i.width
-        : Math.max(40 * u, ...lines.map((l) => g.measureText(l).width)),
+        : i.shape
+          ? i.shape.w * u
+          : Math.max(40 * u, ...lines.map((l) => g.measureText(l).width)),
       height = im
         ? (width * im.naturalHeight) / (im.naturalWidth || 1)
-        : lines.length * size * 1.2;
+        : i.shape
+          ? i.shape.h * u
+          : lines.length * size * 1.2;
     const cx = i.x * W,
       cy = i.y * H;
     boxes.push({
@@ -158,7 +163,7 @@ export function draw(
       w: width,
       h: height,
     });
-    if (!im && i.band) {
+    if (!im && !i.shape && i.band) {
       g.globalAlpha = i.bandAlpha;
       g.fillStyle = i.bandColor;
       g.fillRect(0, cy - height / 2, W, height);
@@ -180,24 +185,27 @@ export function draw(
       if (im.naturalWidth)
         g.drawImage(im, -width / 2, -height / 2, width, height);
     } else {
+      if (i.shadow) {
+        g.shadowColor = "#0009";
+        g.shadowOffsetY = 6 * u * scale;
+        g.shadowBlur = 10 * u * scale;
+      }
+      if (i.shape) drawShape(g, i.shape, i, u);
       g.textAlign = "center";
       g.textBaseline = "middle";
       g.lineJoin = "round";
       g.lineWidth = i.strokeWidth * u;
       g.strokeStyle = i.stroke;
       g.fillStyle = i.fill;
-      if (i.shadow) {
-        g.shadowColor = "#0009";
-        g.shadowOffsetY = 6 * u * scale;
-        g.shadowBlur = 10 * u * scale;
-      }
-      lines.forEach((l, j) => {
-        const y = (j - (lines.length - 1) / 2) * size * 1.2;
-        if (i.strokeWidth) g.strokeText(l, 0, y);
-        g.fillText(l, 0, y);
-      });
+      if (!i.shape)
+        lines.forEach((l, j) => {
+          const y = (j - (lines.length - 1) / 2) * size * 1.2;
+          if (i.strokeWidth) g.strokeText(l, 0, y);
+          g.fillText(l, 0, y);
+        });
     }
     if (placing) {
+      g.shadowColor = "transparent";
       g.setLineDash([12 * u, 9 * u]);
       g.lineWidth = 4 * u;
       g.strokeStyle = "#72ffe0";
