@@ -26,7 +26,7 @@ import {
   type Clip,
 } from "./model";
 import { Confirm, field, Panel } from "./Controls";
-import { duplicate, play, seek, split } from "./keys";
+import { duplicate, play, ripple, seek, split } from "./keys";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
 import { Visual } from "./Visual";
@@ -452,6 +452,15 @@ export function Tracks() {
         </button>
         <button onClick={() => duplicate(true)}>
           {translate("削除", "Delete")}
+        </button>
+        <button
+          title={translate(
+            "選んだクリップの区間を、ロックしていない全レイヤーから除いて後ろを詰める（Shift+Delete）",
+            "Remove the selected clip's time range from all unlocked layers and close the gap (Shift+Delete)",
+          )}
+          onClick={ripple}
+        >
+          {translate("削除して詰める", "Ripple delete")}
         </button>
         <span className="grow" />
         <label>
