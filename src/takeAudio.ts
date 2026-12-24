@@ -137,6 +137,32 @@ function slice(buffer: AudioBuffer, from: number, to: number) {
   return { buffer: out, from };
 }
 
+/** テイクの音声を範囲ごとに読む。時刻は takeAudio と同じ。WebCodecs で開けない形式なら null を返す。 */
+export async function openTakeAudio(url: string) {
+  const input = new Input({
+    source: mediaSource(url),
+    formats: ALL_FORMATS,
+  });
+  const close = () => input.dispose();
+  try {
+    const track = await input.getPrimaryAudioTrack(),
+      video = await input.getPrimaryVideoTrack();
+    if (track && (await track.canDecode())) {
+      const origin = video ? await video.getFirstTimestamp() : 0;
+      return {
+        /** 範囲内に音が無ければ undefined を返す。 */
+        read: (from: number, to: number) => collect(track, origin, from, to),
+        close,
+      };
+    }
+  } catch (error) {
+    close();
+    throw error;
+  }
+  close();
+  return null;
+}
+
 /**
  * テイクの音声。時刻は書き出しの映像と同じく、最初の映像を 0 秒とする。
  * 範囲内に音が無ければ null を返す。decodeAudioData はサンプルを詰めて並べ、音声の開始の遅れと途中の隙間を失うため、開けない形式だけに使う。
@@ -147,21 +173,14 @@ export async function takeAudio(
   from: number,
   to: number,
 ): Promise<{ buffer: AudioBuffer; start: number } | null> {
-  const input = new Input({
-    source: mediaSource(url),
-    formats: ALL_FORMATS,
-  });
-  try {
-    const track = await input.getPrimaryAudioTrack(),
-      video = await input.getPrimaryVideoTrack();
-    if (track && (await track.canDecode())) {
-      const origin = video ? await video.getFirstTimestamp() : 0,
-        buffer = await collect(track, origin, from, to);
+  const sound = await openTakeAudio(url);
+  if (sound)
+    try {
+      const buffer = await sound.read(from, to);
       return buffer ? { buffer, start: from } : null;
+    } finally {
+      sound.close();
     }
-  } finally {
-    input.dispose();
-  }
   return {
     buffer: await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()),
     start: 0,

@@ -1,0 +1,24 @@
+/* 狭いパネルでは倍率の操作を次の行へ送る。 */
+.pane footer > div:has(> .timeline-zoom) {
+  flex-wrap: wrap;
+}
+.timeline-zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline);
+}
+.clip .waveform {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  fill: var(--wave);
+  opacity: 0.35;
+  pointer-events: none;
+}
+/* 名前を波形より手前に、波形と違う色で出す。 */
+.clip > span {
+  position: relative;
+}
+.clip.audio > span {
+  color: var(--ink);
+}

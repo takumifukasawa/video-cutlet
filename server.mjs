@@ -27,6 +27,7 @@ import {
   writeStream,
 } from "./projects.mjs";
 import { projectActions } from "./projectActions.mjs";
+import { peaks } from "./peaks.mjs";
 
 const args = parseArgs({
   options: Object.fromEntries(
@@ -110,7 +111,7 @@ async function acceptVersion(id, body) {
 const data = express.Router({ mergeParams: true });
 data.use(async (req, res, next) => {
   if (
-    !/^\/(project\.json|takes\/[a-f0-9-]+\.(?:mp4|audio)|assets\/[a-f0-9-]+)$/.test(
+    !/^\/(project\.json|takes\/[a-f0-9-]+\.(?:mp4|audio|peaks)|assets\/[a-f0-9-]+)$/.test(
       req.path,
     ) ||
     !(await readProject(req.params.id))
@@ -142,6 +143,7 @@ data.get("/project.json", async (req, res) => {
   if (!body) return res.sendStatus(404);
   res.type("json").send(body);
 });
+data.use(peaks);
 // 素材は数 GB になるため、メモリに溜めずに書く。
 data.put(/.*/, async (req, res) => {
   try {

@@ -50,3 +50,9 @@
 - 原因 — `express.static` は大きさを調べてからファイルを開く。その間に `rename` で置き換わると、新しい内容が古い長さで切れる。
 - 対処 — `server.mjs` で、`project.json` は一度に読んでから返す。書き換えるファイルを `express.static` で配信しない。
 - 再発したら — `projects.spec.ts` の「保存と同時に読んでも」を実行する。
+
+## 2026-12-24 大文字と小文字だけが違うファイル名で型検査が落ちる
+
+- 症状 — `src/waveform.ts` と `src/Waveform.tsx` を置くと、tsc が TS1149 と TS1261 を出した。
+- 原因 — macOS の標準のファイルシステムは大文字と小文字を区別せず、`./Waveform` が `waveform.ts` に解決される。
+- 対処 — 部品と計算のファイルは別の名前にする（`Waveform.tsx` と `wavePeaks.ts`）。

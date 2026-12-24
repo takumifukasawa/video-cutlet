@@ -36,6 +36,10 @@ import {
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
 import { Visual } from "./Visual";
+import { Ruler } from "./Ruler";
+import { TAIL } from "./timelineScale";
+import { TimelineZoom } from "./TimelineZoom";
+import { Waveform } from "./Waveform";
 export function Library() {
   return (
     <aside className="library">
@@ -431,7 +435,6 @@ export function Tracks() {
       el.onpointermove = null;
     };
   }
-  const step = z < 30 ? 5 : 1;
   return (
     <footer>
       <div>
@@ -472,33 +475,20 @@ export function Tracks() {
           {translate("削除して詰める", "Ripple delete")}
         </button>
         <span className="grow" />
-        <label>
-          {translate("倍率", "Zoom")}
-          <Slider
-            min={10}
-            max={300}
-            value={z}
-            onChange={(e) => {
-              ui.zoom = +e.target.value;
-              render();
-            }}
-          />
-        </label>
+        <TimelineZoom scroll={scroll} gutter={gutter} duration={d} />
       </div>
       <div ref={scroll} className="scroll">
         <div
           className="track"
-          style={{ width: gutter + d * z + 80 }}
+          style={{ width: gutter + d * z + TAIL }}
           onPointerDown={drag}
         >
-          <div className="ruler">
-            <div className="layer-label">{translate("レイヤー", "Layers")}</div>
-            {Array.from({ length: Math.floor(d / step) + 1 }, (_, i) => (
-              <small key={i} style={{ left: gutter + i * step * z }}>
-                {i * step}s
-              </small>
-            ))}
-          </div>
+          <Ruler
+            label={translate("レイヤー", "Layers")}
+            duration={d}
+            zoom={z}
+            gutter={gutter}
+          />
           {clips.map((c, index) => {
             const info = take(c.take);
             function toggle(
@@ -558,6 +548,17 @@ export function Tracks() {
                 >
                   <i data-edge="left" />
                   {info.thumb && <img draggable={false} src={info.thumb} />}
+                  {!info.silent && (
+                    <Waveform
+                      take={info}
+                      at={c.at}
+                      start={c.start}
+                      end={c.end}
+                      speed={c.speed}
+                      zoom={z}
+                      gutter={gutter}
+                    />
+                  )}
                   <span>
                     {info.audioOnly ? "♫ " : ""}
                     {info.name}　×{c.speed}　{length(c).toFixed(2)}s
