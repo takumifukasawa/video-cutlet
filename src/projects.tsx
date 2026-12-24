@@ -5,26 +5,15 @@ import { SelectField } from "./Inputs";
 import {
   applyPreferences,
   defaults,
-  preferences,
   translate,
   type Preferences,
 } from "./preferences";
+import { link, ProjectCard, type Project } from "./ProjectCard";
 import { base, read } from "./storage";
 import "./style.css";
 import "./projects.css";
 
-type Project = {
-  id: string;
-  title: string;
-  game: string | null;
-  updated: number;
-  takes: number;
-  thumb: string;
-  broken?: boolean;
-};
 type Source = "none" | "url" | "folder" | "demo";
-const link = (id: string) => base + "?project=" + encodeURIComponent(id);
-
 function Create() {
   const [title, setTitle] = useState(""),
     [source, setSource] = useState<Source>("none"),
@@ -133,12 +122,15 @@ function Create() {
   );
 }
 
-function App({ projects }: { projects: Project[] }) {
+function App({ initial }: { initial: Project[] }) {
+  const [projects, setProjects] = useState(initial),
+    [message, setMessage] = useState("");
   return (
     <div className="projects">
       <Create />
       <main>
         <h1>{translate("プロジェクト", "Projects")}</h1>
+        <p role="status">{message}</p>
         {!projects.length && (
           <p>
             {translate(
@@ -148,39 +140,16 @@ function App({ projects }: { projects: Project[] }) {
           </p>
         )}
         <ul>
-          {projects.map((p) => {
-            const body = (
-              <>
-                <div className="project-thumb">
-                  {p.thumb && <img src={p.thumb} alt="" />}
-                </div>
-                <strong>{p.title}</strong>
-                <small>
-                  {p.broken
-                    ? translate(
-                        "保存データを読み込めません",
-                        "Saved data cannot be read",
-                      )
-                    : new Date(p.updated).toLocaleString(preferences.language, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }) +
-                      translate(" ・ テイク ", " · Takes ") +
-                      p.takes}
-                </small>
-                <small>
-                  {p.game === "demo"
-                    ? translate("デモ", "Demo")
-                    : (p.game ?? translate("編集のみ", "Edit only"))}
-                </small>
-              </>
-            );
-            return (
-              <li key={p.id}>
-                {p.broken ? <div>{body}</div> : <a href={link(p.id)}>{body}</a>}
-              </li>
-            );
-          })}
+          {projects.map((p) => (
+            <ProjectCard
+              key={p.id}
+              project={p}
+              onDone={async (done) => {
+                setMessage(done);
+                setProjects(await read<Project[]>(base + "projects"));
+              }}
+            />
+          ))}
         </ul>
       </main>
     </div>
@@ -195,7 +164,7 @@ try {
   ]);
   applyPreferences({ ...defaults, ...saved });
   document.title = translate("プロジェクト", "Projects") + " · Video Cutlet";
-  root.render(<App projects={projects} />);
+  root.render(<App initial={projects} />);
 } catch (error) {
   root.render(
     <p className="fatal" role="alert">

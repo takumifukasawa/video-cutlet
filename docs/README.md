@@ -19,6 +19,7 @@
 | [簡易動画制作ツールへの拡張](plans/active/simple-video-editor.md) | 対象素材の拡大、プロジェクト管理、図形などの計画と進捗 | 段階の着手・完了時 |
 | [簡易動画制作ツールにする](decisions/0010-simple-video-editor.md) | 位置付け、プロジェクトの保存方法、見送る機能 | 位置付けの変更時 |
 | [プロジェクトの切り替え](decisions/0011-projects.md) | データの URL とポートの分け方 | サーバーの変更時 |
+| [プロジェクトの名前変更・複製・削除](decisions/0013-project-actions.md) | ID の扱い、素材の複製、ゴミ箱への移動 | プロジェクト操作の変更時 |
 | [入力部品](decisions/0004-controls.md) | Chrome での独自表示と色入力 | 対応ブラウザの変更時 |
 | [learnings.md](learnings.md) | 踏んだ罠と対処。ハーネスへ昇格する候補の溜まり場 | 罠を踏んで解決した直後 |
 | [tech-debt.md](tech-debt.md) | 既知の負債と返済状況。gc と定期リファクタの対象 | 負債を作った時・返した時 |
