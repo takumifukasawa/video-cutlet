@@ -25,6 +25,7 @@ import {
   validId,
   writeSafe,
 } from "./projects.mjs";
+import { projectActions } from "./projectActions.mjs";
 
 const args = parseArgs({
   options: Object.fromEntries(
@@ -213,6 +214,7 @@ function studio(game, origin, defaultId) {
     },
   );
   app.use(base + "/projects/:id/data", data);
+  app.use(base + "/projects", projectActions);
   app.get(base + "/", async (req, res, next) => {
     const id = req.query.project ?? defaultId;
     const project = id ? await readProject(String(id)) : null;

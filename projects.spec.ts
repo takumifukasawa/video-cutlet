@@ -1,6 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -9,11 +16,22 @@ const port = 4310,
   origin = "http://127.0.0.1:" + port,
   studio = origin + "/__studio/";
 let root = "",
+  trash = "",
   server: ChildProcess;
 test.beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "cutlet-"));
+  // 利用者のゴミ箱を使わず、別のフォルダへ移すコマンドに差し替える。
+  trash = await mkdtemp(join(tmpdir(), "cutlet-trash-"));
+  const command = join(trash, "trash.sh");
+  await writeFile(command, '#!/bin/sh\nexec mv "$2" "$(dirname "$0")/"\n');
+  await chmod(command, 0o755);
   server = spawn(process.execPath, ["server.mjs", "--port", String(port)], {
-    env: { ...process.env, CUTLET_PREBUILT: "1", CUTLET_PROJECTS: root },
+    env: {
+      ...process.env,
+      CUTLET_PREBUILT: "1",
+      CUTLET_PROJECTS: root,
+      CUTLET_TRASH: command,
+    },
     stdio: ["ignore", "pipe", "inherit"],
   });
   await new Promise<void>((done, fail) => {
@@ -26,6 +44,12 @@ test.afterAll(() => {
 });
 const saved = async (id: string, file = "project.json") =>
   JSON.parse(await readFile(join(root, id, file), "utf8"));
+/** 最初の動画名。まだ保存されていなければ undefined。 */
+const videoName = (id: string) =>
+  saved(id).then(
+    (data) => data.lines[0].name,
+    () => undefined,
+  );
 async function create(page: Page, name: string, source?: string) {
   await page.goto(studio + "projects.html");
   await page.getByLabel("名前").fill(name);
@@ -160,4 +184,101 @@ test("以前の形式は控えを残して保存し、古い画面と新しい�
   await page.goto(studio + "?project=future");
   await expect(page.getByRole("alert")).toContainText("新しいバージョン");
   expect((await saved("future")).version).toBe(99);
+});
+
+test("名前を変更し、素材ごと複製し、確認してからゴミ箱へ移す", async ({
+  page,
+}, testInfo) => {
+  await create(page, "素材あり");
+  await page.getByLabel("動画名").fill("元の動画");
+  await expect.poll(() => videoName("素材あり")).toBe("元の動画");
+  const media = "takes/0a.mp4";
+  await writeFile(join(root, "素材あり", media), "movie");
+  await page.getByRole("button", { name: "プロジェクト一覧" }).click();
+  const card = (name: string) =>
+    page
+      .getByRole("listitem")
+      .filter({ has: page.getByText(name, { exact: true }) });
+  const status = page.getByRole("status");
+
+  await card("素材あり").getByRole("button", { name: "名前を変更" }).click();
+  const input = page.getByLabel("新しい名前");
+  await expect(input).toBeFocused();
+  await input.fill(" ");
+  await input.press("Enter");
+  await expect(page.getByRole("alert").last()).toContainText("名前を 1〜80");
+  await input.press("Escape");
+  await expect(input).toHaveCount(0);
+  await card("素材あり").getByRole("button", { name: "名前を変更" }).click();
+  await input.fill("改名後");
+  await input.press("Enter");
+  await expect(status).toContainText("名前を変更しました");
+  await expect(card("改名後")).toHaveCount(1);
+  expect((await saved("素材あり", "meta.json")).title).toBe("改名後");
+  // ID は変わらないので、以前の URL で開ける。
+  expect(await card("改名後").getByRole("link").getAttribute("href")).toContain(
+    encodeURIComponent("素材あり"),
+  );
+
+  await card("改名後").getByRole("button", { name: "複製" }).click();
+  await expect(status).toContainText("「改名後」を複製しました");
+  const copy = "改名後_のコピー";
+  expect((await saved(copy)).lines[0].name).toBe("元の動画");
+  expect(await readFile(join(root, copy, media), "utf8")).toBe("movie");
+  await page.screenshot({ path: testInfo.outputPath("actions.png") });
+  // 複製を編集しても、元のプロジェクトは変わらない。
+  await card("改名後 のコピー").getByRole("link").click();
+  await page.getByLabel("動画名").fill("複製の動画");
+  await expect.poll(() => videoName(copy)).toBe("複製の動画");
+  expect((await saved("素材あり")).lines[0].name).toBe("元の動画");
+
+  const list = await page.context().newPage();
+  await list.goto(studio + "projects.html");
+  const target = list.getByRole("listitem").filter({ hasText: "のコピー" });
+  await target.getByRole("button", { name: "削除" }).click();
+  expect(await readdir(root)).toContain(copy);
+  // 確認の表示に変わっても、ボタンは 1 行に収まる。
+  const tops = await target
+    .getByRole("button")
+    .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(1);
+  await list.screenshot({ path: testInfo.outputPath("confirm.png") });
+  await target.getByRole("button", { name: "本当に削除" }).click();
+  await expect(list.getByRole("status")).toContainText("ゴミ箱に移しました");
+  await expect(target).toHaveCount(0);
+  expect(await readdir(root)).not.toContain(copy);
+  expect(await readFile(join(trash, copy, media), "utf8")).toBe("movie");
+  // 開いたままのタブで保存しても復活せず、同じ名前で作っても ID を使い回さない。
+  await page.getByLabel("動画名").fill("削除後の編集");
+  await expect(page.locator("header [role=status]")).toContainText(
+    "保存失敗 404",
+  );
+  await create(list, "改名後 のコピー");
+  await expect(list.getByLabel("動画名")).toHaveValue("動画 1");
+  expect(new URL(list.url()).searchParams.get("project")).toBe(copy + "-2");
+  expect(await readdir(root)).not.toContain(copy);
+});
+
+test("読み込めないプロジェクトも削除でき、範囲外のフォルダは操作しない", async ({
+  page,
+}) => {
+  await mkdir(join(root, "broken"));
+  await writeFile(join(root, "broken", "project.json"), "{");
+  await mkdir(join(root, "other"));
+  await page.goto(studio + "projects.html");
+  const broken = page.getByRole("listitem").filter({ hasText: "broken" });
+  await expect(broken.getByRole("button")).toHaveText(["削除"]);
+  await broken.getByRole("button").click();
+  await broken.getByRole("button").click();
+  await expect(broken).toHaveCount(0);
+  expect(await readdir(trash)).toContain("broken");
+  const remove = (id: string) =>
+    page.evaluate(
+      async (id) =>
+        (await fetch("projects/" + id, { method: "DELETE" })).status,
+      id,
+    );
+  expect(await remove("other")).toBe(404);
+  expect(await remove("..%2F..%2Fetc")).toBe(404);
+  expect(await readdir(root)).toContain("other");
 });

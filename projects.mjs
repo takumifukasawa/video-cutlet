@@ -56,10 +56,37 @@ export async function saveProject({ id, title, game, selector, stage }) {
     JSON.stringify({ title, game, selector, stage }),
   );
 }
+/** 使えない名前なら空文字。 */
+export function parseTitle(value) {
+  const title = typeof value === "string" ? value.trim() : "";
+  return title.length > 80 ? "" : title;
+}
+// 削除したプロジェクトを開いたままのタブが、同じ ID の新しいプロジェクトへ書き込まないようにする。
+const retired = new Set();
+export const retire = (id) => retired.add(id);
+/** 名前から ID を決め、空のフォルダを作る。 */
+export async function newFolder(title) {
+  const stem =
+    title
+      .normalize("NFC")
+      .replace(/[^\p{L}\p{N}_-]+/gu, "_")
+      .slice(0, 60) || "project";
+  await mkdir(projectsRoot, { recursive: true });
+  for (let n = 1; ; n++) {
+    const id = n === 1 ? stem : stem + "-" + n;
+    if (retired.has(id)) continue;
+    try {
+      await mkdir(folder(id));
+      return id;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
+}
 /** 入力の誤りは { error } を返す。 */
 export async function createProject(body) {
-  const title = typeof body?.title === "string" ? body.title.trim() : "";
-  if (!title || title.length > 80) return { error: "title" };
+  const title = parseTitle(body?.title);
+  if (!title) return { error: "title" };
   let game = null;
   if (body.game != null) {
     if (typeof body.game !== "string") return { error: "game" };
@@ -75,23 +102,9 @@ export async function createProject(body) {
       game = normalizeGame(body.game);
     }
   }
-  const stem =
-    title
-      .normalize("NFC")
-      .replace(/[^\p{L}\p{N}_-]+/gu, "_")
-      .slice(0, 60) || "project";
-  await mkdir(projectsRoot, { recursive: true });
-  for (let n = 1; ; n++) {
-    const id = n === 1 ? stem : stem + "-" + n;
-    try {
-      await mkdir(folder(id));
-    } catch (error) {
-      if (error.code === "EEXIST") continue;
-      throw error;
-    }
-    await saveProject({ ...defaults, id, title, game });
-    return { id };
-  }
+  const id = await newFolder(title);
+  await saveProject({ ...defaults, id, title, game });
+  return { id };
 }
 export async function listProjects() {
   const list = [];

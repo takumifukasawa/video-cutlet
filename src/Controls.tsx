@@ -1,8 +1,9 @@
 import { RangeField, ColorField, CheckField, SelectField } from "./Inputs";
 import { translate } from "./preferences";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { change, notice, uid } from "./model";
 import { save } from "./storage";
+export { Confirm } from "./Confirm";
 export function Panel({
   title,
   children,
@@ -17,18 +18,6 @@ export function Panel({
       <summary>{title}</summary>
       <section>{children}</section>
     </details>
-  );
-}
-export function Confirm({ onClick }: { onClick: () => void }) {
-  const [check, set] = useState(false);
-  return (
-    <button
-      className={check ? "danger" : ""}
-      onBlur={() => set(false)}
-      onClick={() => (check ? onClick() : set(true))}
-    >
-      {check ? translate("本当に削除", "Confirm") : translate("削除", "Delete")}
-    </button>
   );
 }
 export function Upload({
