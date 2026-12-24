@@ -12,6 +12,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { VERSION } from "./src/migrate";
 import { ports } from "./testPorts";
 
 // 引数なしの起動を調べるため、共有のサーバーとは別に立てる。dist は build 済みのものを使う。
@@ -173,7 +174,7 @@ test("以前の形式は控えを残して保存し、古い画面と新しい�
   await expect
     .poll(async () => (await saved("old")).lines[0].name)
     .toBe("変更後");
-  expect((await saved("old")).version).toBe(2);
+  expect((await saved("old")).version).toBe(VERSION);
   expect(await saved("old", "project.v0.json")).toEqual(old);
   const status = await page.evaluate(
     async (body) =>
@@ -337,7 +338,7 @@ test("保存と同時に読んでも、project.json が途中で切れない", a
     fetch(url, {
       method: "PUT",
       headers: { origin },
-      body: JSON.stringify({ version: 2, text: "x".repeat(size) }),
+      body: JSON.stringify({ version: VERSION, text: "x".repeat(size) }),
     });
   expect((await write(10)).status).toBe(204);
   let writing = true;

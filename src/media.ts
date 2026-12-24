@@ -356,6 +356,7 @@ export async function exportMovie(
   const href = URL.createObjectURL(result.file);
   return {
     href,
+    hevc: result.format === "hevc",
     release() {
       URL.revokeObjectURL(href);
       result.release();

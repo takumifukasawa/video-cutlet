@@ -7,6 +7,7 @@ import {
   clamp,
 } from "./model";
 import { cloneTransform, type TransformValue } from "./layerGeometry";
+import { unit } from "./resize";
 import { base } from "./storage";
 const images = new Map<string, HTMLImageElement>();
 function image(url: string) {
@@ -18,7 +19,7 @@ function image(url: string) {
   return images.get(url)!;
 }
 const hands = [1, 2].map((n) => image(base + "FingerTap" + n + ".png"));
-const font = (i: Item) => fonts[i.font].replace("@", String(i.size));
+const font = (i: Item, u = 1) => fonts[i.font].replace("@", String(i.size * u));
 export async function prepare(v: Visual) {
   await Promise.all([
     ...hands.map((h) => h.decode()),
@@ -80,14 +81,15 @@ function drawLayer(
   below: LayerFrame[],
 ) {
   const { x, y, w, h, cx, cy, angle, left, top, fw, fh } = place(layer, size),
-    { zoom } = layer.transform;
+    { zoom } = layer.transform,
+    u = unit(...size);
   g.save();
   g.translate(cx, cy);
   g.rotate(angle);
   g.scale(zoom, zoom);
   g.translate(-cx, -cy);
   const shape = new Path2D();
-  shape.roundRect(x, y, w, h, v.radius);
+  shape.roundRect(x, y, w, h, v.radius * u);
   // 同じ枠に重ねたレイヤーの影は 1 回だけ描く。
   if (v.shadow && !below.some((other) => sameTransform(layer, other))) {
     g.save();
@@ -100,8 +102,8 @@ function drawLayer(
       g.globalAlpha = layer.opacity;
     }
     g.shadowColor = "#000a";
-    g.shadowBlur = 40 * scale;
-    g.shadowOffsetY = 16 * scale;
+    g.shadowBlur = 40 * u * scale;
+    g.shadowOffsetY = 16 * u * scale;
     g.fillStyle = "#000";
     g.fill(shape);
     g.restore();
@@ -122,7 +124,8 @@ export function draw(
 ) {
   const g = out.getContext("2d")!,
     W = out.width / scale,
-    H = out.height / scale;
+    H = out.height / scale,
+    u = unit(W, H);
   g.save();
   g.scale(scale, scale);
   g.fillStyle = v.bg;
@@ -136,15 +139,16 @@ export function draw(
     if (!i.visible || (!placing && i.anim === "点滅" && t % 1 >= 0.65))
       continue;
     g.save();
-    g.font = font(i);
-    const lines = i.text.split("\n"),
+    g.font = font(i, u);
+    const size = i.size * u,
+      lines = i.text.split("\n"),
       im = i.asset ? image(asset(i.asset)) : null;
     const width = im
         ? W * i.width
-        : Math.max(40, ...lines.map((l) => g.measureText(l).width)),
+        : Math.max(40 * u, ...lines.map((l) => g.measureText(l).width)),
       height = im
         ? (width * im.naturalHeight) / (im.naturalWidth || 1)
-        : lines.length * i.size * 1.2;
+        : lines.length * size * 1.2;
     const cx = i.x * W,
       cy = i.y * H;
     boxes.push({
@@ -179,23 +183,23 @@ export function draw(
       g.textAlign = "center";
       g.textBaseline = "middle";
       g.lineJoin = "round";
-      g.lineWidth = i.strokeWidth;
+      g.lineWidth = i.strokeWidth * u;
       g.strokeStyle = i.stroke;
       g.fillStyle = i.fill;
       if (i.shadow) {
         g.shadowColor = "#0009";
-        g.shadowOffsetY = 6 * scale;
-        g.shadowBlur = 10 * scale;
+        g.shadowOffsetY = 6 * u * scale;
+        g.shadowBlur = 10 * u * scale;
       }
       lines.forEach((l, j) => {
-        const y = (j - (lines.length - 1) / 2) * i.size * 1.2;
+        const y = (j - (lines.length - 1) / 2) * size * 1.2;
         if (i.strokeWidth) g.strokeText(l, 0, y);
         g.fillText(l, 0, y);
       });
     }
     if (placing) {
-      g.setLineDash([12, 9]);
-      g.lineWidth = 4;
+      g.setLineDash([12 * u, 9 * u]);
+      g.lineWidth = 4 * u;
       g.strokeStyle = "#72ffe0";
       g.strokeRect(-width / 2, -height / 2, width, height);
     }
@@ -210,7 +214,7 @@ export function draw(
   while (n >= 0 && points[n].t > time) n--;
   const point = points[n];
   if (hand.show && point && !placing) {
-    const size = hand.size,
+    const size = hand.size * u,
       { zoom } = front.transform,
       { cx, cy, angle, left, top, fw, fh } = place(front, [W, H]);
     function pos(p: Point) {
@@ -230,7 +234,7 @@ export function draw(
         g.arc(a, b, size * (0.1 + 0.5 * f), 0, 7);
         g.strokeStyle = "white";
         g.globalAlpha = 1 - f;
-        g.lineWidth = 8;
+        g.lineWidth = 8 * u;
         g.stroke();
         g.globalAlpha = 1;
       }

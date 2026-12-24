@@ -2,7 +2,7 @@
  * project.json の保存形式。形式を変えるときは VERSION を上げ、steps に 1 段分の変換を足す。
  * 保存済みのデータを扱うため、model.ts の型や初期値には依存させない。
  */
-export const VERSION = 2;
+export const VERSION = 3;
 type Data = Record<string, any>;
 const steps: ((data: Data) => void)[] = [
   // 0 → 1: version の無い形式。クリップの配置、変形、出力サイズの欠けを補う。
@@ -45,6 +45,22 @@ const steps: ((data: Data) => void)[] = [
             b - dy / h,
           ];
       }
+  },
+  // 2 → 3: 文字・手・角丸の寸法を、画面の px から、短い辺を 1600 とした値に直す。
+  (data) => {
+    const sizes: Record<string, number> = { "9:16": 1080 };
+    for (const { project: p } of data.lines) {
+      const short = p.frame
+          ? Math.min(...p.frame)
+          : (sizes[data.settings?.aspect] ?? 1600),
+        convert = (o: Data | undefined, keys: string[]) => {
+          for (const key of keys)
+            if (o?.[key]) o[key] = Math.round((o[key] * 160000) / short) / 100;
+        };
+      convert(p.visual, ["radius"]);
+      convert(p.visual.hand, ["size"]);
+      for (const i of p.visual.items ?? []) convert(i, ["size", "strokeWidth"]);
+    }
   },
 ];
 /** 元のデータは変更しない。対応していない新しい形式なら null を返す。 */
