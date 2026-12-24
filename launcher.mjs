@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { openSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
+import { normalizeGame } from "./projects.mjs";
 mkdirSync("projects", { recursive: true });
 const history = "projects/recent.json";
 let recent = [];
@@ -17,14 +18,15 @@ function ask(script, ...args) {
   }
 }
 const choice = ask(
-  'on run argv\nset resultList to choose from list argv with title "Video Cutlet" with prompt "録画するゲームを選択" default items {item 1 of argv}\nif resultList is false then return ""\nreturn item 1 of resultList\nend run',
+  'on run argv\nset resultList to choose from list argv with title "Video Cutlet" with prompt "開くものを選択" default items {item 1 of argv}\nif resultList is false then return ""\nreturn item 1 of resultList\nend run',
+  "プロジェクト一覧",
   ...recent.filter((g) => g !== "demo"),
   "URL を入力",
   "フォルダを選択",
   "デモ",
 );
 if (!choice) process.exit(0);
-const game =
+const picked =
   choice === "デモ"
     ? "demo"
     : choice === "URL を入力"
@@ -34,12 +36,15 @@ const game =
       : choice === "フォルダを選択"
         ? ask("POSIX path of (choose folder)")
         : choice;
-if (!game) process.exit(0);
-if (choice === "URL を入力" && !/^https?:\/\//.test(game))
+if (!picked) process.exit(0);
+if (choice === "URL を入力" && !/^https?:\/\//.test(picked))
   throw Error("http または https の URL を入力してください");
+// null はゲームを指定しない起動（プロジェクト一覧）。
+const game = choice === "プロジェクト一覧" ? null : normalizeGame(picked);
 const log = openSync("projects/server.log", "a");
 for (let port = 4173; port < 4273; port++) {
-  if (/^https?:/.test(game) && Number(new URL(game).port) === port) continue;
+  if (game && /^https?:/.test(game) && Number(new URL(game).port) === port)
+    continue;
   const url = "http://127.0.0.1:" + port + "/__studio/";
   const check = async () => {
     try {
@@ -54,7 +59,7 @@ for (let port = 4173; port < 4273; port++) {
   if (!config) {
     const child = spawn(
       process.execPath,
-      ["server.mjs", "--port", String(port), "--game", game],
+      ["server.mjs", "--port", String(port), ...(game ? ["--game", game] : [])],
       { detached: true, stdio: ["ignore", log, log] },
     );
     child.unref();
@@ -66,11 +71,14 @@ for (let port = 4173; port < 4273; port++) {
     }
     if (!config) throw Error("起動がタイムアウトしました");
   }
-  if (config.game === game) {
-    writeFileSync(
-      history,
-      JSON.stringify([game, ...recent.filter((g) => g !== game)].slice(0, 10)),
-    );
+  if (config.api === 1 && config.game === game) {
+    if (game)
+      writeFileSync(
+        history,
+        JSON.stringify(
+          [game, ...recent.filter((g) => g !== game)].slice(0, 10),
+        ),
+      );
     execFileSync("open", ["-a", "Google Chrome", url]);
     process.exit(0);
   }

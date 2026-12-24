@@ -97,10 +97,13 @@ export function Preview({
     area = useRef<HTMLDivElement>(null);
   const boxes = useRef<ReturnType<typeof draw>>([]);
   const [ratio, setRatio] = useState(1),
-    [scale, setScale] = useState(0.25);
+    [space, setSpace] = useState([0, 0]);
   const s = db.settings,
     v = project().visual;
   const [w, h] = db.edit ? frameSize() : sizes[s.aspect];
+  const scale = space[0]
+    ? Math.min((space[0] - 48) / w, (space[1] - 48) / h)
+    : 0.25;
   const [x, y, a, b] = v.game,
     gw = Math.round((w * a) / 2) * 2,
     gh = Math.round((h * b) / 2) * 2;
@@ -111,11 +114,11 @@ export function Preview({
   useEffect(() => {
     const el = area.current!;
     const o = new ResizeObserver(() =>
-      setScale(Math.min((el.clientWidth - 48) / w, (el.clientHeight - 48) / h)),
+      setSpace([el.clientWidth, el.clientHeight]),
     );
     o.observe(el);
     return () => o.disconnect();
-  }, [w, h]);
+  }, []);
   useEffect(() => {
     if (db.edit) return;
     const f = frame.current!;
@@ -303,6 +306,7 @@ export function Preview({
               value={v}
               width={w * scale}
               height={h * scale}
+              margin={[(space[0] - w * scale) / 2, (space[1] - h * scale) / 2]}
               labels={{
                 move: translate("動画を移動", "Move video"),
                 scale: translate("拡大縮小", "Scale video"),

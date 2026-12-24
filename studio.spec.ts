@@ -133,7 +133,7 @@ test("デモの録画・再読込・編集・書き出し", async ({ page }, tes
   await page.getByText("MP4 を書き出す").click();
   await (await download).saveAs(testInfo.outputPath("out.mp4"));
   const result = await page.evaluate(async () => {
-    const data = await (await fetch("data/project.json")).json();
+    const data = await (await fetch("projects/test/data/project.json")).json();
     const v = document.createElement("video");
     v.src = document.querySelector("a")!.href;
     await new Promise<void>((resolve, reject) => {
@@ -702,4 +702,59 @@ test("レイヤー変形枠の表示", async ({ page }, testInfo) => {
     ]);
   expect(sizes[0]).toBeGreaterThanOrEqual(12);
   expect(sizes[1]).toBeLessThan(sizes[0]);
+});
+
+test("回転した変形枠のハンドルは枠の角に付く", async ({ page }) => {
+  const { placeHandle, scaleCursor } = await import("./src/transformHandles");
+  // 画面の外でも、余白の中に見えている角は動かさない。
+  expect(placeHandle([100, 100], [-60, 80], [200, 200], [100, 24])).toEqual([
+    -60, 80,
+  ]);
+  // 見えない角は、中心と結ぶ線に沿って戻す。
+  const [x, y] = placeHandle([100, 100], [-300, 300], [200, 200], [24, 24]);
+  expect(x).toBeCloseTo(-4);
+  expect(y).toBeCloseTo(152);
+  // 中心も角も見えないときも、見える範囲に収める。
+  const far = placeHandle([-300, 100], [-500, 50], [200, 200], [24, 24]);
+  expect(far[0]).toBeCloseTo(-4);
+  expect(far[1]).toBeGreaterThanOrEqual(-4);
+  expect(scaleCursor(45)).toBe("nwse-resize");
+  expect(scaleCursor(-45)).toBe("nesw-resize");
+  expect(scaleCursor(135 + 45)).toBe("ew-resize");
+
+  await page.goto("./design.html");
+  const demo = page
+    .locator(".transform-demo")
+    .filter({ has: page.locator(".video-transform") });
+  await demo.getByRole("spinbutton", { name: "回転 (°)" }).press("Enter");
+  const angle = demo.getByRole("textbox", { name: "回転 (°)" });
+  await angle.fill("-27");
+  await angle.press("Enter");
+  // 枠の四隅の実際の位置を、回転後の DOM の行列から求めて比べる。
+  const gaps = await demo.locator(".screen").evaluate((screen) => {
+    const root = screen.getBoundingClientRect(),
+      frame = screen.querySelector<HTMLElement>(".video-frame")!,
+      m = new DOMMatrix(getComputedStyle(frame).transform),
+      w = frame.offsetWidth / 2,
+      h = frame.offsetHeight / 2,
+      box = frame.getBoundingClientRect();
+    const cx = box.x + box.width / 2 - root.x,
+      cy = box.y + box.height / 2 - root.y;
+    return [...screen.querySelectorAll<HTMLElement>(".scale, .rotate")].map(
+      (el) =>
+        Math.min(
+          ...[-1, 1].flatMap((i) =>
+            [-1, 1].map((j) => {
+              const p = m.transformPoint({ x: i * w, y: j * h });
+              return Math.hypot(
+                cx + p.x - parseFloat(el.style.left),
+                cy + p.y - parseFloat(el.style.top),
+              );
+            }),
+          ),
+        ),
+    );
+  });
+  expect(gaps).toHaveLength(8);
+  expect(Math.max(...gaps)).toBeLessThan(1);
 });

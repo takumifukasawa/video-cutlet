@@ -7,7 +7,8 @@ import {
   translate,
 } from "./preferences";
 import type { Value } from "./adMode";
-import { base, file, load, read, save } from "./storage";
+import { migrate, VERSION } from "./migrate";
+import { base, fail, file, load, read, save, useData } from "./storage";
 export const uid = () => crypto.randomUUID() as string;
 export const sizes = {
   "4:5": [1600, 2000],
@@ -111,19 +112,29 @@ export function timeline(name: string) {
 export type Project = ReturnType<typeof timeline>["project"];
 export type Visual = Project["visual"];
 export const config = await read<{
-  game: string;
+  game: string | null;
+  title: string;
   preferences?: Partial<Preferences>;
   name: string;
   path: string;
   stage: string;
   selector: string;
-}>(base + "config");
+}>(base + "config" + location.search).catch((e) => fail(String(e.message)));
 applyPreferences({ ...defaults, ...config.preferences });
+if (!config.title)
+  fail(
+    translate(
+      "更新前のサーバーが動いています。サーバーを終了して起動し直してください。",
+      "An older server is still running. Quit it and start the app again.",
+    ),
+  );
+useData(config.name);
 const defaultLayouts = () => ({
   record: initialLayouts(false),
   edit: initialLayouts(true),
 });
-export const db = await load({
+const fresh = () => ({
+  version: VERSION,
   layouts: defaultLayouts(),
   settings: initial,
   takes: [] as Take[],
@@ -131,28 +142,27 @@ export const db = await load({
   index: 0,
   edit: false,
 });
-for (const { project } of db.lines) {
-  project.visual.zoom ??= 1;
-  project.visual.rotation ??= 0;
+async function restore(): Promise<ReturnType<typeof fresh>> {
+  const stored = await load();
+  if (!stored) return fresh();
+  const data = migrate(stored);
+  if (!data)
+    return fail(
+      translate(
+        "新しいバージョンの Video Cutlet で保存されたプロジェクトです。アプリを更新してから開いてください。",
+        "This project was saved by a newer version of Video Cutlet. Update the app to open it.",
+      ),
+    );
+  return { ...fresh(), ...data } as ReturnType<typeof fresh>;
 }
-db.layouts ??= defaultLayouts();
+export const db = await restore();
+// ゲームの無いプロジェクトには録画画面がない。
+if (!config.game) db.edit = true;
 export const mode = () => (db.edit ? "edit" : "record");
 export const active = () => db.lines[db.index];
 export const project = () => active().project;
 export const take = (id: string) => db.takes.find((t) => t.id === id)!;
 export const length = (c: Clip) => (c.end - c.start) / c.speed;
-for (const { project: p } of db.lines) {
-  let at = 0;
-  for (const c of p.clips) {
-    c.at ??= at;
-    c.volume ??= 1;
-    c.opacity ??= 1;
-    at = c.at + length(c);
-  }
-  const first = p.clips[0] && take(p.clips[0].take);
-  if (!p.frame && first && !first.audioOnly)
-    p.frame = [first.width, first.height];
-}
 export const frameSize = (p = project()) =>
   p.frame ?? sizes[db.settings.aspect];
 export const total = (clips = project().clips) =>

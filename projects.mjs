@@ -1,0 +1,133 @@
+import { join, resolve, isAbsolute } from "node:path";
+import {
+  mkdir,
+  readFile,
+  readdir,
+  writeFile,
+  rename,
+  stat,
+} from "node:fs/promises";
+
+export const projectsRoot = resolve(process.env.CUTLET_PROJECTS ?? "projects");
+const defaults = { game: null, selector: "canvas", stage: "stage" };
+export const isUrl = (game) => /^https?:\/\//.test(game ?? "");
+export const validId = (id) => /^[\p{L}\p{N}_-]+$/u.test(id);
+export const folder = (id) => join(projectsRoot, id);
+export const normalizeGame = (game) =>
+  !game || game === "demo" || isUrl(game) ? game || null : resolve(game);
+export const gameId = (game) =>
+  (isUrl(game) ? new URL(game).host : resolve(game)).replace(/[^\w-]/g, "_");
+export const gameTitle = (game) =>
+  game === "demo"
+    ? "デモ"
+    : isUrl(game)
+      ? new URL(game).host
+      : resolve(game).split("/").slice(-2).join("/");
+
+export async function writeSafe(file, data) {
+  const tmp = file + "." + crypto.randomUUID();
+  await writeFile(tmp, data);
+  await rename(tmp, file);
+}
+async function json(file) {
+  try {
+    return JSON.parse(await readFile(file, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+/** 無ければ null。meta.json の無い以前の保存フォルダは名前だけで開く。 */
+export async function readProject(id) {
+  if (!validId(id)) return null;
+  const meta = await json(join(folder(id), "meta.json"));
+  if (meta) return { id, ...defaults, ...meta };
+  if (!(await stat(join(folder(id), "project.json")).catch(() => null)))
+    return null;
+  return id === gameId("demo")
+    ? { id, ...defaults, title: gameTitle("demo"), game: "demo" }
+    : { id, ...defaults, title: id };
+}
+export async function saveProject({ id, title, game, selector, stage }) {
+  for (const dir of ["takes", "assets"])
+    await mkdir(join(folder(id), dir), { recursive: true });
+  await writeSafe(
+    join(folder(id), "meta.json"),
+    JSON.stringify({ title, game, selector, stage }),
+  );
+}
+/** 入力の誤りは { error } を返す。 */
+export async function createProject(body) {
+  const title = typeof body?.title === "string" ? body.title.trim() : "";
+  if (!title || title.length > 80) return { error: "title" };
+  let game = null;
+  if (body.game != null) {
+    if (typeof body.game !== "string") return { error: "game" };
+    if (body.game === "demo") game = "demo";
+    else if (isUrl(body.game)) {
+      if (!URL.canParse(body.game)) return { error: "game" };
+      game = body.game;
+    } else {
+      const info = isAbsolute(body.game)
+        ? await stat(body.game).catch(() => null)
+        : null;
+      if (!info?.isDirectory()) return { error: "game" };
+      game = normalizeGame(body.game);
+    }
+  }
+  const stem =
+    title
+      .normalize("NFC")
+      .replace(/[^\p{L}\p{N}_-]+/gu, "_")
+      .slice(0, 60) || "project";
+  await mkdir(projectsRoot, { recursive: true });
+  for (let n = 1; ; n++) {
+    const id = n === 1 ? stem : stem + "-" + n;
+    try {
+      await mkdir(folder(id));
+    } catch (error) {
+      if (error.code === "EEXIST") continue;
+      throw error;
+    }
+    await saveProject({ ...defaults, id, title, game });
+    return { id };
+  }
+}
+export async function listProjects() {
+  const list = [];
+  for (const entry of await readdir(projectsRoot, { withFileTypes: true })) {
+    // 以前のテストが projects/ の直下に残したフォルダは表示しない。
+    if (!entry.isDirectory() || /^test-\d{13}$/.test(entry.name)) continue;
+    const id = entry.name;
+    try {
+      const project = await readProject(id);
+      if (!project) continue;
+      const file = join(folder(id), "project.json");
+      const saved =
+        (await stat(file).catch(() => null)) ??
+        (await stat(join(folder(id), "meta.json")));
+      const data = await json(file);
+      list.push({
+        id,
+        title: project.title,
+        game: project.game,
+        updated: saved.mtimeMs,
+        takes: data?.takes?.length ?? 0,
+        thumb: data?.takes?.find((t) => t.thumb)?.thumb ?? "",
+      });
+    } catch (error) {
+      // 1 件が壊れていても他のプロジェクトは開けるようにする。
+      console.error(id, error);
+      list.push({
+        id,
+        title: id,
+        game: null,
+        updated: 0,
+        takes: 0,
+        thumb: "",
+        broken: true,
+      });
+    }
+  }
+  return list.sort((a, b) => b.updated - a.updated);
+}

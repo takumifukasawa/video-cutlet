@@ -1,6 +1,7 @@
 import { LayoutMenu } from "./Workspace";
 import { PreferencesDialog } from "./PreferencesDialog";
-import { canUndo, db, persist, ui, undo } from "./model";
+import { base } from "./storage";
+import { canUndo, config, db, persist, ui, undo } from "./model";
 import { translate } from "./preferences";
 
 export function StudioHeader() {
@@ -13,17 +14,20 @@ export function StudioHeader() {
   const busy = !!ui.busy;
   return (
     <header>
-      {[translate("録画", "Record"), translate("編集", "Edit")].map((l, i) => (
-        <button
-          key={l}
-          className={db.edit === !!i ? "on" : ""}
-          disabled={busy}
-          onClick={() => tab(!!i)}
-        >
-          {l}
-          {i ? "　" + db.takes.length : ""}
-        </button>
-      ))}
+      {[translate("録画", "Record"), translate("編集", "Edit")].map(
+        (l, i) =>
+          (config.game || !!i) && (
+            <button
+              key={l}
+              className={db.edit === !!i ? "on" : ""}
+              disabled={busy}
+              onClick={() => tab(!!i)}
+            >
+              {l}
+              {i ? "　" + db.takes.length : ""}
+            </button>
+          ),
+      )}
       <span className="grow" role="status">
         {ui.busy || ui.msg}
       </span>
@@ -40,6 +44,17 @@ export function StudioHeader() {
         onClick={() => undo(true)}
       >
         ↷
+      </button>
+      <button
+        className="project-link"
+        aria-label={translate("プロジェクト一覧", "Projects")}
+        disabled={busy}
+        onClick={async () => {
+          await persist();
+          location.href = base + "projects.html";
+        }}
+      >
+        <strong>{config.title}</strong>
       </button>
       <LayoutMenu />
       <PreferencesDialog />

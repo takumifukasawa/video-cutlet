@@ -4,6 +4,8 @@
 
 ## 現在地
 
+プロジェクトの一覧・作成・切り替えと、`project.json` の version と移行を `takumifukasawa/project-management` で実装した。[決定 0011](decisions/0011-projects.md) と `projects.spec.ts`、`migrate.spec.ts` を参照。ランチャーの「プロジェクト一覧」は未確認。
+
 スタジオとデザインガイドのヘッダーからロゴとアプリ名を外した。スタジオの左端は「録画」から始まる。ブラウザのタブ名は維持する。
 
 vernia-ui を 0.3.6 に固定した。RGB の R が矢印キーと増減ボタンで 1 ずつ変わることを Chrome で確認した（package.json、studio.spec.ts「独自の選択メニューと色入力」）。
@@ -31,7 +33,7 @@ vernia-ui を 0.3.6 に固定した。RGB の R が矢印キーと増減ボタ�
 
 ## NEXT
 
-1. **拡張の計画の段階 1 を行う** [簡易動画制作ツールへの拡張](plans/active/simple-video-editor.md) を参照。スマホと PC の画面収録を 1 本ずつ利用者から受け取り、読み込みから書き出しまで測る。
+1. **拡張の計画の段階 1 を行う** [簡易動画制作ツールへの拡張](plans/active/simple-video-editor.md) を参照。スマホと PC の画面収録を 1 本ずつ利用者から受け取り、読み込みから書き出しまで測る。素材を待つ間は段階 2 の残り（名前変更・複製・削除）を進められる。
 2. **起動経路を確認する** Finder → リポジトリ直下の Video Cutlet.app →「デモ」の順に開く。初回起動と同じゲームを再度選んだ場合のサーバー再利用を確認する。
 
 ## 未確定事項
