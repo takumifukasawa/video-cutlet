@@ -43,3 +43,10 @@
 - 症状 — ProRes や MPEG-4 Part 2 の動画を video 要素で開くと、エラーにならず音声だけが再生される。
 - 原因 — video 要素は、映像の形式に対応していなくても音声を再生できれば `loadeddata` を出す。このとき `videoWidth` は 0 になる。
 - 再発したら — `src/importChecks.ts` の `playable` を見て、`importChecks.spec.ts` を実行する。
+
+## 2026-12-24 project.json が途中で切れた JSON として読まれる
+
+- 症状 — 保存と同時に `project.json` を読むと、`Unterminated string in JSON` になる。ファイル自体は壊れていない。
+- 原因 — `express.static` は大きさを調べてからファイルを開く。その間に `rename` で置き換わると、新しい内容が古い長さで切れる。
+- 対処 — `server.mjs` で、`project.json` は一度に読んでから返す。書き換えるファイルを `express.static` で配信しない。
+- 再発したら — `projects.spec.ts` の「保存と同時に読んでも」を実行する。
