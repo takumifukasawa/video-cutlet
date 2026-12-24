@@ -3,16 +3,14 @@ import {
   Output,
   Mp4OutputFormat,
   BufferTarget,
-  AudioBufferSource,
   EncodedAudioPacketSource,
-  NullTarget,
-  CanvasSource,
-  canEncodeAudio,
   Input,
   BlobSource,
   ALL_FORMATS,
   CanvasSink,
 } from "mediabunny";
+import { audioCodec, encodeAudio, videoSource } from "./encode";
+import { exportFile } from "./exportFile";
 import { canvas, draw, prepare } from "./draw";
 import { type Tap } from "./adMode";
 import {
@@ -32,55 +30,21 @@ import {
   notice,
 } from "./model";
 import { base, file, save } from "./storage";
-import { takeAudio } from "./takeAudio";
-export async function encoder(
-  el: HTMLCanvasElement,
-  fps: number,
-  live: boolean,
-) {
+import { mediaSource, takeAudio } from "./takeAudio";
+async function recorder(el: HTMLCanvasElement, fps: number) {
   const target = new BufferTarget(),
-    out = new Output({ format: new Mp4OutputFormat(), target });
-  // On macOS the hardware encoder can stall with six frames in flight at 1600×2000.
-  const video = new CanvasSource(el, {
-    codec: "avc",
-    ...(live ? { hardwareAcceleration: "prefer-software" as const } : {}),
-    bitrate: Math.round(el.width * el.height * fps * (live ? 0.15 : 0.12)),
-    keyFrameInterval: live ? 0.5 : 2,
-    latencyMode: live ? "realtime" : "quality",
-  });
-  const codec = (await canEncodeAudio("aac")) ? "aac" : "opus";
-  const audio = new EncodedAudioPacketSource(codec);
+    out = new Output({ format: new Mp4OutputFormat(), target }),
+    video = videoSource(el, fps, true),
+    codec = await audioCodec(),
+    audio = new EncodedAudioPacketSource(codec);
   out.addVideoTrack(video, { frameRate: fps });
   out.addAudioTrack(audio);
   await out.start();
   return {
     video,
     async finish(buffer: AudioBuffer) {
-      // Preserve encoder priming timestamps, but keep AAC padding out of the movie duration.
-      const stage = new Output({
-        format: new Mp4OutputFormat(),
-        target: new NullTarget(),
-      });
-      let pending = Promise.resolve();
-      const source = new AudioBufferSource({
-        codec,
-        bitrate: 192000,
-        onEncodedPacket(packet, meta) {
-          if (packet.timestamp >= buffer.duration) return;
-          const duration = Math.min(
-            packet.duration,
-            buffer.duration - packet.timestamp,
-          );
-          pending = pending.then(() =>
-            audio.add(packet.clone({ duration }), meta),
-          );
-        },
-      });
-      stage.addAudioTrack(source);
-      await stage.start();
-      await source.add(buffer);
-      await stage.finalize();
-      await pending;
+      for (const packet of await encodeAudio(buffer, codec))
+        await audio.add(...packet);
       await out.finalize();
       return new Blob([target.buffer!], { type: "video/mp4" });
     },
@@ -147,7 +111,7 @@ export async function recording(
   fps: number,
   win: Window,
 ) {
-  const enc = await encoder(el, fps, true);
+  const enc = await recorder(el, fps);
   let start = -1,
     last = -1,
     submitted = -1,
@@ -248,7 +212,7 @@ async function mix(p: Project, d: number) {
         c.take,
         await takeAudio(
           ctx,
-          await (await fetch(file(movie(c.take)))).blob(),
+          file(movie(c.take)),
           Math.min(...same.map((other) => other.start)),
           Math.max(...same.map((other) => other.end)),
         ),
@@ -332,14 +296,9 @@ export async function importMedia(f: File): Promise<Take> {
   }
 }
 
-async function* framesFor(
-  c: Clip,
-  fps: number,
-  count: number,
-  blob: Promise<Blob>,
-) {
+async function* framesFor(c: Clip, fps: number, count: number) {
   const input = new Input({
-    source: new BlobSource(await blob),
+    source: mediaSource(file(movie(c.take))),
     formats: ALL_FORMATS,
   });
   try {
@@ -376,11 +335,11 @@ export async function exportMovie(
     d = total(p.clips);
   const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
   const out = canvas(even(w), even(h)),
-    enc = await encoder(out, fps, false);
+    count = Math.ceil(d * fps - 1e-7),
+    streams = new Map<string, ReturnType<typeof framesFor>>();
   await prepare(visual);
-  const count = Math.ceil(d * fps - 1e-7),
-    streams = new Map<string, ReturnType<typeof framesFor>>(),
-    files = new Map<string, Promise<Blob>>();
+  const target = await exportFile(out, fps, count, await mix(p, d));
+  let result: Awaited<ReturnType<typeof target.finish>>;
   try {
     for (let n = 0; n < count; n++) {
       const t = n / fps,
@@ -389,13 +348,7 @@ export async function exportMovie(
       for (const { c, time } of active) {
         const info = take(c.take);
         if (c.hidden || info.audioOnly || !c.opacity) continue;
-        if (!files.has(c.take))
-          files.set(
-            c.take,
-            fetch(file(movie(c.take))).then((r) => r.blob()),
-          );
-        if (!streams.has(c.id))
-          streams.set(c.id, framesFor(c, fps, count, files.get(c.take)!));
+        if (!streams.has(c.id)) streams.set(c.id, framesFor(c, fps, count));
         const stream = streams.get(c.id)!;
         const { value: source } = await stream.next();
         if (source)
@@ -408,7 +361,7 @@ export async function exportMovie(
           });
       }
       draw(out, frames, visual, t, scale);
-      await enc.video.add(t, 1 / fps);
+      await target.frame(t);
       for (const { c } of active)
         if ((n + 1) / fps >= c.at + length(c)) {
           await streams.get(c.id)?.return(undefined);
@@ -416,12 +369,20 @@ export async function exportMovie(
         }
       progress(Math.floor(((n + 1) / count) * 95));
     }
+    result = await target.finish();
+  } catch (error) {
+    await target.cancel();
+    throw error;
   } finally {
     for (const stream of streams.values()) await stream.return(undefined);
   }
-  const blob = await enc.finish(await mix(p, d));
+  const href = URL.createObjectURL(result.file);
   return {
-    href: URL.createObjectURL(blob),
+    href,
+    release() {
+      URL.revokeObjectURL(href);
+      result.release();
+    },
     download:
       "ad-" +
       name +

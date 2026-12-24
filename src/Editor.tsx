@@ -45,10 +45,15 @@ export function Library() {
             e.target.value = "";
             for (const f of files) {
               try {
+                ui.busy = translate("読み込み中 ", "Importing ") + f.name;
+                render();
                 db.takes.unshift(await importMedia(f));
                 await persist();
               } catch (error) {
                 notice(error);
+              } finally {
+                ui.busy = "";
+                render();
               }
             }
           }}
@@ -215,10 +220,10 @@ function Sound() {
 function Export() {
   const p = project(),
     f = field(p);
-  const [link, setLink] = useState<{ href: string; download: string }>();
+  const [link, setLink] = useState<Awaited<ReturnType<typeof exportMovie>>>();
   useEffect(
     () => () => {
-      if (link) URL.revokeObjectURL(link.href);
+      link?.release();
     },
     [link],
   );
@@ -235,7 +240,10 @@ function Export() {
         }
       });
       setLink(result);
-      Object.assign(document.createElement("a"), result).click();
+      Object.assign(document.createElement("a"), {
+        href: result.href,
+        download: result.download,
+      }).click();
       notice(translate("書き出しました", "Export complete"));
     } catch (e) {
       notice(e);
@@ -259,7 +267,11 @@ function Export() {
       <button className="primary" disabled={!p.clips.length} onClick={run}>
         {translate("MP4 を書き出す", "Export MP4")}
       </button>
-      {link && <a {...link}>{link.download}</a>}
+      {link && (
+        <a href={link.href} download={link.download}>
+          {link.download}
+        </a>
+      )}
     </Panel>
   );
 }

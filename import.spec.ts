@@ -83,4 +83,16 @@ test("音声の遅れと隙間を保って書き出す", async ({ page }) => {
   await page.keyboard.press("Delete");
   await expect(page.locator(".clip")).toHaveCount(1);
   near(await beeps(), [1.75, 3.25]);
+  // 書き出しに使ったファイルは、最後の 1 つだけ残る。
+  const files = () =>
+    page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory(),
+        names: string[] = [];
+      for await (const name of (
+        await root.getDirectoryHandle("exports")
+      ).keys())
+        names.push(name);
+      return names.length;
+    });
+  await expect.poll(files).toBe(1);
 });
