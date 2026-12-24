@@ -9,10 +9,22 @@ import {
   snapMove,
   snapRotation,
   snapZoom,
+  type Lines,
 } from "./transformSnap";
+import { frameOf, type TransformValue } from "./layerGeometry";
 import { placeHandles, scaleCursor } from "./transformHandles";
 
-export type TransformValue = { game: number[]; zoom: number; rotation: number };
+export type { TransformValue };
+type Target = {
+  value: TransformValue;
+  onChange: (next: TransformValue) => void;
+  /** 画面のほかに、移動のスナップの相手にする線（px）。 */
+  lines?: Lines;
+  /** 押したときに呼ぶ。 */
+  onStart?: () => void;
+};
+// 押してからこの距離（px）までは、移動ではなくクリックとして扱う。
+const CLICK = 3;
 type Tool = "move" | "scale" | "rotate";
 const CORNERS = [
   [-1, -1],
@@ -55,13 +67,16 @@ function rotateCursor(deg: number) {
 export function Transform({
   value,
   onChange,
+  lines,
+  onStart,
+  pick,
   width,
   height,
   margin = [24, 24],
   labels,
-}: {
-  value: TransformValue;
-  onChange: (next: TransformValue) => void;
+}: Target & {
+  /** 押した位置（px）にある、一番手前の動かせるもの。 */
+  pick?: (point: [number, number]) => Target | undefined;
   width: number;
   height: number;
   /** 画面の左右と上下に見えている余白（px）。 */
@@ -84,21 +99,36 @@ export function Transform({
     window.addEventListener("pointerdown", off, true);
     return () => window.removeEventListener("pointerdown", off, true);
   }, [selected]);
-  const { game, zoom, rotation } = value;
-  const [x, y, w, h] = game;
-  const cx = (x + w / 2) * width,
-    cy = (y + h / 2) * height;
-  const a = (w * width * zoom) / 2,
-    b = (h * height * zoom) / 2;
+  const { rotation } = value;
+  const { cx, cy, a, b } = frameOf(value, [width, height]);
   const angle = (rotation * Math.PI) / 180;
-  function start(e: PointerEvent, tool: Tool) {
+  function point(e: PointerEvent): [number, number] {
+    const rect = root.current!.getBoundingClientRect();
+    return [e.clientX - rect.left, e.clientY - rect.top];
+  }
+  function start(
+    e: PointerEvent,
+    tool: Tool,
+    target: Target = { value, onChange, lines, onStart },
+  ) {
     if (e.button !== 0 || finish.current) return;
     e.preventDefault();
     setSelected(true);
-    const el = root.current!,
-      rect = el.getBoundingClientRect();
-    const dx = e.clientX - rect.left - cx,
-      dy = e.clientY - rect.top - cy;
+    target.onStart?.();
+    const { value: from, onChange: update } = target,
+      { game, zoom, rotation } = from,
+      [, , w, h] = game,
+      { cx, cy, a, b } = frameOf(from, [width, height]);
+    const pressed = point(e),
+      screen = screenLines([width, height]),
+      snaps = {
+        x: [...screen.x, ...(target.lines?.x ?? [])],
+        y: [...screen.y, ...(target.lines?.y ?? [])],
+      };
+    let moved = false;
+    const el = root.current!;
+    const dx = pressed[0] - cx,
+      dy = pressed[1] - cy;
     const initial = { game: [...game], zoom, rotation };
     const controller = new AbortController(),
       options = { signal: controller.signal };
@@ -110,7 +140,7 @@ export function Transform({
       setGuides(noLines);
       if (el.hasPointerCapture(e.pointerId))
         el.releasePointerCapture(e.pointerId);
-      if (cancel) onChange(initial);
+      if (cancel) update(initial);
       dragHistory.onDragEnd(cancel ? "cancel" : "commit");
     }
     finish.current = end;
@@ -122,11 +152,20 @@ export function Transform({
       options,
     );
     el.addEventListener("pointercancel", () => end(true), options);
-    el.addEventListener("lostpointercapture", () => end(false), options);
+    el.addEventListener(
+      "lostpointercapture",
+      () => {
+        end(false);
+        if (tool === "move" && !moved) pick?.(pressed)?.onStart?.();
+      },
+      options,
+    );
     trackDrag(
       el,
       e,
       (mx, my, shift) => {
+        if (tool === "move" && !moved && Math.hypot(mx, my) < CLICK) return;
+        moved = true;
         const next = { ...initial };
         let lines = noLines;
         if (tool === "move") {
@@ -135,7 +174,7 @@ export function Transform({
             ({ center, guides: lines } = snapMove(
               center,
               extent(a, b, rotation),
-              screenLines([width, height]),
+              snaps,
             ));
           next.game = [
             round(limit(center[0] / width - w / 2, -1, 1)),
@@ -171,7 +210,7 @@ export function Transform({
             : ((Math.round(free) + 540) % 360) - 180;
         }
         setGuides(lines);
-        onChange(next);
+        update(next);
       },
       controller.signal,
     );
@@ -237,6 +276,11 @@ export function Transform({
     <div
       className={"video-transform" + (selected ? " selected" : "")}
       ref={root}
+      onPointerDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        const target = pick?.(point(e));
+        if (target) start(e, "move", target);
+      }}
       style={{ "--angle": rotation + "deg" } as React.CSSProperties}
     >
       <div

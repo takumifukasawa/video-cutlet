@@ -315,6 +315,7 @@ export async function importMedia(f: File): Promise<Take> {
       thumb,
       audioOnly: !video,
       silent: !audio,
+      imported: true,
     };
   } finally {
     input.dispose();
@@ -387,7 +388,14 @@ export async function exportMovie(
           streams.set(c.id, framesFor(c, fps, count, files.get(c.take)!));
         const stream = streams.get(c.id)!;
         const { value: source } = await stream.next();
-        if (source) frames.push({ ...info, time, source, opacity: c.opacity });
+        if (source)
+          frames.push({
+            ...info,
+            time,
+            source,
+            opacity: c.opacity,
+            transform: c.transform,
+          });
       }
       draw(out, frames, visual, t, scale);
       await enc.video.add(t, 1 / fps);

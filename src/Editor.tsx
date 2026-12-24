@@ -11,6 +11,7 @@ import {
   clamp,
   config,
   db,
+  fitTake,
   length,
   notice,
   persist,
@@ -27,6 +28,7 @@ import {
 import { Confirm, field, Panel } from "./Controls";
 import { duplicate, play, seek, split } from "./keys";
 import { exportMovie, importMedia } from "./media";
+import { TransformFields } from "./TransformFields";
 import { Visual } from "./Visual";
 export function Library() {
   return (
@@ -307,6 +309,15 @@ export function Editor() {
     <aside>
       <Lines />
       {c && !c.locked && <Speed key={c.id} c={c} />}
+      {c && !c.locked && !take(c.take).audioOnly && (
+        <Panel title={translate("変形", "Transform")}>
+          <TransformFields
+            key={c.id}
+            value={c.transform}
+            full={fitTake(take(c.take))}
+          />
+        </Panel>
+      )}
       <Export />
       <Sound />
       <Visual />

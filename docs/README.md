@@ -15,6 +15,7 @@
 | [動画の直接操作](decisions/0007-transform.md) | 動画の倍率と録画サイズを分ける理由 | 変形操作の変更時 |
 | [クリップ移動](decisions/0008-clip-snap.md) | スナップの判定条件 | 移動操作の変更時 |
 | [動画の変形枠](decisions/0009-transform-frame.md) | 操作枠と基準点の表示 | 変形枠の変更時 |
+| [動画レイヤーごとの変形](decisions/0012-layer-transform.md) | 変形値の持ち方、選択とドラッグの決まり、移行 | 変形操作の変更時 |
 | [簡易動画制作ツールへの拡張](plans/active/simple-video-editor.md) | 対象素材の拡大、プロジェクト管理、図形などの計画と進捗 | 段階の着手・完了時 |
 | [簡易動画制作ツールにする](decisions/0010-simple-video-editor.md) | 位置付け、プロジェクトの保存方法、見送る機能 | 位置付けの変更時 |
 | [プロジェクトの切り替え](decisions/0011-projects.md) | データの URL とポートの分け方 | サーバーの変更時 |

@@ -2,7 +2,7 @@
  * project.json の保存形式。形式を変えるときは VERSION を上げ、steps に 1 段分の変換を足す。
  * 保存済みのデータを扱うため、model.ts の型や初期値には依存させない。
  */
-export const VERSION = 1;
+export const VERSION = 2;
 type Data = Record<string, any>;
 const steps: ((data: Data) => void)[] = [
   // 0 → 1: version の無い形式。クリップの配置、変形、出力サイズの欠けを補う。
@@ -21,6 +21,30 @@ const steps: ((data: Data) => void)[] = [
       p.frame ??=
         first && !first.audioOnly ? [first.width, first.height] : null;
     }
+  },
+  // 1 → 2: タイムライン共通の変形を各クリップへ写す。visual の値は録画画面用に残す。
+  (data) => {
+    for (const { project: p } of data.lines)
+      for (const c of p.clips) {
+        const { game, zoom, rotation, radius, shadow } = p.visual;
+        const t = data.takes.find((t: Data) => t.id === c.take);
+        c.transform = { game: [...game], zoom, rotation };
+        // 角丸と影は枠の形に付くため、使っていれば枠を変えない。
+        if (!t || t.audioOnly || !p.frame || radius || shadow) continue;
+        // 枠を映像の範囲に合わせる。余白を除くだけなので見た目は変わらない。
+        const [x, y, a, b] = game,
+          [w, h] = p.frame,
+          f = Math.min((a * w) / t.width, (b * h) / t.height),
+          dx = a * w - t.width * f,
+          dy = b * h - t.height * f;
+        if (dx >= 2 || dy >= 2)
+          c.transform.game = [
+            x + dx / 2 / w,
+            y + dy / 2 / h,
+            a - dx / w,
+            b - dy / h,
+          ];
+      }
   },
 ];
 /** 元のデータは変更しない。対応していない新しい形式なら null を返す。 */

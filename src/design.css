@@ -139,7 +139,8 @@ body.guide {
   font-size: var(--text-body);
   font-weight: 400;
 }
-.transform-demo {
+.transform-demo,
+.layer-demo {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -147,6 +148,14 @@ body.guide {
 }
 .transform-demo section {
   width: 240px;
+}
+.layer-demo .screen > span {
+  position: absolute;
+  background: var(--panel);
+  outline: 1px solid var(--line);
+}
+.layer-demo .screen > span + span {
+  background: var(--clip);
 }
 .transform-demo .video-frame {
   background: var(--panel);

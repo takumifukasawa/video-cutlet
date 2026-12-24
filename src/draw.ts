@@ -6,6 +6,7 @@ import {
   type Point,
   clamp,
 } from "./model";
+import { cloneTransform, type TransformValue } from "./layerGeometry";
 import { base } from "./storage";
 const images = new Map<string, HTMLImageElement>();
 function image(url: string) {
@@ -41,9 +42,75 @@ export type LayerFrame = {
   width: number;
   height: number;
   opacity: number;
+  transform: TransformValue;
   points: Point[];
   time: number;
 };
+/** 変形前の枠と、その中に収めた映像の位置。 */
+function place(layer: LayerFrame, [W, H]: [number, number]) {
+  const { game, rotation } = layer.transform,
+    [x, y, w, h] = game.map((f, i) => f * (i % 2 ? H : W)),
+    fit = Math.min(w / layer.width, h / layer.height),
+    fw = layer.width * fit,
+    fh = layer.height * fit;
+  return {
+    x,
+    y,
+    w,
+    h,
+    cx: x + w / 2,
+    cy: y + h / 2,
+    angle: (rotation * Math.PI) / 180,
+    left: x + (w - fw) / 2,
+    top: y + (h - fh) / 2,
+    fw,
+    fh,
+  };
+}
+const sameTransform = (a: LayerFrame, b: LayerFrame) =>
+  JSON.stringify(cloneTransform(a.transform)) ===
+  JSON.stringify(cloneTransform(b.transform));
+/** 角丸・影・切り抜きはレイヤーごとにかける。below は奥にあるレイヤー。 */
+function drawLayer(
+  g: CanvasRenderingContext2D,
+  layer: LayerFrame,
+  v: Visual,
+  size: [number, number],
+  scale: number,
+  below: LayerFrame[],
+) {
+  const { x, y, w, h, cx, cy, angle, left, top, fw, fh } = place(layer, size),
+    { zoom } = layer.transform;
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(angle);
+  g.scale(zoom, zoom);
+  g.translate(-cx, -cy);
+  const shape = new Path2D();
+  shape.roundRect(x, y, w, h, v.radius);
+  // 同じ枠に重ねたレイヤーの影は 1 回だけ描く。
+  if (v.shadow && !below.some((other) => sameTransform(layer, other))) {
+    g.save();
+    if (below.length) {
+      // 奥の映像を黒く塗らないように、枠の外側だけに影を落とす。
+      const outside = new Path2D();
+      outside.rect(-1e5, -1e5, 2e5, 2e5);
+      outside.addPath(shape);
+      g.clip(outside, "evenodd");
+      g.globalAlpha = layer.opacity;
+    }
+    g.shadowColor = "#000a";
+    g.shadowBlur = 40 * scale;
+    g.shadowOffsetY = 16 * scale;
+    g.fillStyle = "#000";
+    g.fill(shape);
+    g.restore();
+  }
+  g.clip(shape);
+  g.globalAlpha = layer.opacity;
+  g.drawImage(layer.source, left, top, fw, fh);
+  g.restore();
+}
 export function draw(
   out: HTMLCanvasElement,
   frames: LayerFrame[],
@@ -53,12 +120,6 @@ export function draw(
   scale = 1,
   placing = false,
 ) {
-  const {
-    width: sw,
-    height: sh,
-    points,
-    time,
-  } = frames[0] ?? { width: 1, height: 1, points: [], time: t };
   const g = out.getContext("2d")!,
     W = out.width / scale,
     H = out.height / scale;
@@ -66,41 +127,10 @@ export function draw(
   g.scale(scale, scale);
   g.fillStyle = v.bg;
   g.fillRect(0, 0, W, H);
-  const [x, y, w, h] = v.game.map((f, i) => f * (i % 2 ? H : W));
-  g.save();
-  const cx = x + w / 2,
-    cy = y + h / 2,
-    angle = (v.rotation * Math.PI) / 180;
-  g.translate(cx, cy);
-  g.rotate(angle);
-  g.scale(v.zoom, v.zoom);
-  g.translate(-cx, -cy);
-  g.beginPath();
-  g.roundRect(x, y, w, h, v.radius);
-  if (v.shadow && frames.length) {
-    g.shadowColor = "#000a";
-    g.shadowBlur = 40 * scale;
-    g.shadowOffsetY = 16 * scale;
-    g.fillStyle = "#000";
-    g.fill();
-    g.shadowColor = "transparent";
-  }
-  g.clip();
-
-  const fit = Math.min(w / sw, h / sh),
-    fw = sw * fit,
-    fh = sh * fit,
-    left = x + (w - fw) / 2,
-    top = y + (h - fh) / 2;
   for (let j = frames.length - 1; j >= 0; j--) {
-    const layer = frames[j],
-      f = Math.min(w / layer.width, h / layer.height),
-      lw = layer.width * f,
-      lh = layer.height * f;
-    g.globalAlpha = layer.opacity;
-    g.drawImage(layer.source, x + (w - lw) / 2, y + (h - lh) / 2, lw, lh);
+    const below = frames.slice(j + 1);
+    drawLayer(g, frames[j], v, [W, H], scale, below);
   }
-  g.restore();
   const boxes: Box[] = [];
   for (const i of v.items) {
     if (!i.visible || (!placing && i.anim === "点滅" && t % 1 >= 0.65))
@@ -171,15 +201,21 @@ export function draw(
     }
     g.restore();
   }
-  const hand = v.hand;
+  // 手は一番手前のレイヤーの操作を示し、そのレイヤーの変形に従う。
+  const hand = v.hand,
+    front = frames[0],
+    points = front?.points ?? [],
+    time = front?.time ?? t;
   let n = points.length - 1;
   while (n >= 0 && points[n].t > time) n--;
   const point = points[n];
   if (hand.show && point && !placing) {
-    const size = hand.size;
+    const size = hand.size,
+      { zoom } = front.transform,
+      { cx, cy, angle, left, top, fw, fh } = place(front, [W, H]);
     function pos(p: Point) {
-      const dx = (left + p.x * fw - cx) * v.zoom,
-        dy = (top + p.y * fh - cy) * v.zoom;
+      const dx = (left + p.x * fw - cx) * zoom,
+        dy = (top + p.y * fh - cy) * zoom;
       return [
         cx + dx * Math.cos(angle) - dy * Math.sin(angle) + hand.dx * size,
         cy + dx * Math.sin(angle) + dy * Math.cos(angle) + hand.dy * size,

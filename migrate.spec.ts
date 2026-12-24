@@ -34,7 +34,7 @@ test("最初の形式の配置・変形・出力サイズを補う", () => {
   expect(p.bgm).toEqual({ asset: "b" });
 });
 
-test("version の無い直近の形式は値を変えない", () => {
+test("タイムライン共通の変形を各クリップへ写し、ほかの値は変えない", () => {
   const project = {
     clips: [{ ...clip, at: 3, volume: 0.4, opacity: 0.5, locked: true }],
     frame: [1080, 1920],
@@ -42,7 +42,32 @@ test("version の無い直近の形式は値を変えない", () => {
     visual: { ...visual, zoom: 1.5, rotation: 20 },
   };
   const old = { takes: [take], lines: [{ id: "l", name: "動画 1", project }] };
-  expect(migrate(old)).toEqual({ ...old, version: VERSION });
+  const transform = { game: [0, 0, 1, 1], zoom: 1.5, rotation: 20 };
+  // 1600×2000 の映像を 1080×1920 の枠に収めると、上下に 285px ずつ余る。
+  const next = migrate(old)!;
+  const [c] = next.lines[0].project.clips;
+  [0, 285 / 1920, 1, 1350 / 1920].forEach((n, i) =>
+    expect(c.transform.game[i]).toBeCloseTo(n),
+  );
+  c.transform.game = transform.game;
+  expect(next).toEqual({
+    ...old,
+    version: VERSION,
+    lines: [
+      {
+        ...old.lines[0],
+        project: { ...project, clips: [{ ...project.clips[0], transform }] },
+      },
+    ],
+  });
+  // 角丸か影があるときは、枠の形を保つ。
+  for (const style of [{ radius: 40 }, { shadow: true }]) {
+    const styled = structuredClone(old);
+    Object.assign(styled.lines[0].project.visual, style);
+    expect(migrate(styled)!.lines[0].project.clips[0].transform).toEqual(
+      transform,
+    );
+  }
 });
 
 test("音声だけの配置と素材の無いクリップでも変換できる", () => {
