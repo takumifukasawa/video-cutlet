@@ -13,6 +13,8 @@ import {
   undo,
 } from "./model";
 import { toggle } from "./Preview";
+import { mergeSpans } from "./groupMove";
+import { editGroup, group } from "./selection";
 import { rippleRange } from "./exportRange";
 import { rippleVisual } from "./subtitles";
 import { rippleCut, rippleTime } from "./ripple";
@@ -64,6 +66,7 @@ function removeItem() {
   change(() => (n >= 0 ? cues!.splice(n, 1) : items.splice(i, 1)));
 }
 export function duplicate(remove = false) {
+  if (group().length) return editGroup(remove);
   if (remove && !ui.clip) return removeItem();
   const list = project().clips,
     i = list.findIndex((c) => c.id === ui.clip);
@@ -76,19 +79,26 @@ export function duplicate(remove = false) {
     ui.playing = false;
   });
 }
-/** 選んだクリップの区間を全レイヤーから除き、後ろを詰める。 */
+/** 選んだクリップの区間を全レイヤーから除き、後ろを詰める。複数選んでいれば、それぞれの区間を除く。 */
 export function ripple() {
   const p = project(),
-    c = p.clips.find((c) => c.id === ui.clip);
-  if (!c || c.locked) return;
-  const from = c.at,
-    to = c.at + length(c);
+    ids = [ui.clip, ...group()],
+    spans = mergeSpans(
+      p.clips
+        .filter((c) => ids.includes(c.id) && !c.locked)
+        .map((c) => [c.at, c.at + length(c)]),
+    );
+  if (!spans.length) return;
   ui.playing = false;
-  ui.time = rippleTime(ui.time, from, to);
+  for (const [from, to] of spans) ui.time = rippleTime(ui.time, from, to);
   change(() => {
-    p.clips = rippleCut(p.clips, from, to, copyClip, uid);
-    p.visual.items = rippleVisual(p.visual.items, from, to);
-    p.range = rippleRange(p.range, from, to);
+    // 後ろから除くので、手前の区間の時刻は変わらない。
+    for (const [from, to] of spans) {
+      p.clips = rippleCut(p.clips, from, to, copyClip, uid);
+      p.visual.items = rippleVisual(p.visual.items, from, to);
+      p.range = rippleRange(p.range, from, to);
+    }
+    ui.group = [];
     ui.clip = "";
   });
 }

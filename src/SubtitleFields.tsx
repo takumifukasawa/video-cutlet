@@ -20,6 +20,7 @@ const SHORTEST = 0.05;
 export function selectCue(i: Item, c: Cue) {
   ui.selected = i.id;
   ui.cue = c.id;
+  ui.group = [];
   ui.clip = "";
   ui.playing = false;
   if (ui.time < c.from || ui.time >= c.to) ui.time = Math.min(c.from, total());

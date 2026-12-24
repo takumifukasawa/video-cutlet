@@ -317,6 +317,7 @@ export function Preview({
             selected={ui.clip}
             onSelect={(id) => {
               ui.clip = id;
+              ui.group = [];
               render();
             }}
             width={w * scale}

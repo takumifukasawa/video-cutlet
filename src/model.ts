@@ -243,6 +243,8 @@ export const ui = {
   clip: "",
   selected: "",
   cue: "",
+  /** まとめて選んだものの ID。読むときは selection.ts の group を使う。 */
+  group: [] as string[],
   placing: false,
   playing: false,
   reload: 0,

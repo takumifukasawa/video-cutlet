@@ -30,6 +30,7 @@
 | [書き出す範囲](decisions/0021-export-range.md) | 範囲の持ち方、音声の切り出し | 書き出しの変更時 |
 | [モザイクと矢印](decisions/0022-mosaic-arrows.md) | 隠す範囲、マスの色の求め方、図形の種類 | 図形・モザイクの変更時 |
 | [寄り](decisions/0023-clip-zoom.md) | 映像の一部を拡大する区間の持ち方、寄る動き | 寄り・映像の描画の変更時 |
+| [複数選択](decisions/0024-multi-select.md) | 選び方、まとめてできる操作 | タイムラインの操作の変更時 |
 | [入力部品](decisions/0004-controls.md) | Chrome での独自表示と色入力 | 対応ブラウザの変更時 |
 | [learnings.md](learnings.md) | 踏んだ罠と対処。ハーネスへ昇格する候補の溜まり場 | 罠を踏んで解決した直後 |
 | [tech-debt.md](tech-debt.md) | 既知の負債と返済状況。gc と定期リファクタの対象 | 負債を作った時・返した時 |

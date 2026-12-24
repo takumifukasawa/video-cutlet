@@ -1,5 +1,8 @@
 import type { PointerEvent } from "react";
 import { barOf, dragRange, type ItemRange } from "./itemRange";
+import { groupMove } from "./groupMove";
+import { adds, group, isChosen, selectOnly, toggleChosen } from "./selection";
+import { snapAt } from "./snap";
 import { selectCue } from "./SubtitleFields";
 import type { Cue } from "./subtitles";
 import {
@@ -15,12 +18,6 @@ import {
 import { translate } from "./preferences";
 import "./itemTracks.css";
 
-function select(i: Item) {
-  ui.selected = i.id;
-  ui.cue = "";
-  ui.clip = "";
-  render();
-}
 /** 文字・画像・図形の行。手前にあるものほど上に置く。 */
 export function ItemTracks({ gutter }: { gutter: number }) {
   const { visual, clips } = project(),
@@ -29,24 +26,34 @@ export function ItemTracks({ gutter }: { gutter: number }) {
   if (!d) return null;
   function drag(e: PointerEvent<HTMLElement>, i: Item, cue?: Cue) {
     e.stopPropagation();
+    if (adds(e)) return toggleChosen(i.id);
     const el = e.currentTarget,
       edge = (e.target as HTMLElement).dataset.edge,
       { clientX, pointerId } = e,
       { from, to } = cue ?? i,
       key = uid(),
+      chosen = edge ? [] : group(),
+      together = chosen.includes(i.id),
+      still = (o: { id: string }) => !together || !chosen.includes(o.id),
       // 他の行の端と、再生位置に合わせられる。
       edges = [
         ui.time,
-        ...clips.flatMap((c) => [c.at, c.at + length(c)]),
+        ...clips.filter(still).flatMap((c) => [c.at, c.at + length(c)]),
         ...visual.items
+          .filter(still)
           .flatMap<ItemRange>((other) => other.cues ?? [other])
           .filter((other) => other !== (cue ?? i))
           .flatMap((other) => Object.values(barOf(other, d))),
       ];
     let moved = false;
     ui.playing = false;
-    if (cue) selectCue(i, cue);
-    else select(i);
+    const move = groupMove(clips, visual.items, chosen);
+    if (together) {
+      ui.clip = "";
+      ui.selected = i.id;
+      render();
+    } else if (cue) selectCue(i, cue);
+    else selectOnly(i.id);
     el.setPointerCapture(pointerId);
     el.onpointermove = (m) => {
       const dx = m.clientX - clientX;
@@ -55,6 +62,11 @@ export function ItemTracks({ gutter }: { gutter: number }) {
       moved = true;
       const snap = m.shiftKey ? { edges, zoom: z } : undefined;
       change(() => {
+        if (together) {
+          const { from: at, to: end } = barOf({ from, to }, d),
+            free = Math.max(0, at + dx / z);
+          return move((snap ? snapAt(free, end - at, edges, z) : free) - at);
+        }
         if (!cue)
           return Object.assign(
             i,
@@ -68,6 +80,8 @@ export function ItemTracks({ gutter }: { gutter: number }) {
     };
     el.onlostpointercapture = () => {
       el.onpointermove = el.onlostpointercapture = null;
+      // 動かさずに離したら、押したものだけを選ぶ。
+      if (!moved && together) selectOnly(i.id);
     };
   }
   const bar = (
@@ -106,9 +120,7 @@ export function ItemTracks({ gutter }: { gutter: number }) {
         return (
           <div
             key={i.id}
-            className={
-              "item-row" + (!ui.clip && ui.selected === i.id ? " selected" : "")
-            }
+            className={"item-row" + (isChosen(i.id) ? " selected" : "")}
           >
             <div className="layer-label">
               <button
@@ -123,7 +135,9 @@ export function ItemTracks({ gutter }: { gutter: number }) {
                 className="layer-name"
                 title={name}
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => select(i)}
+                onClick={(e) =>
+                  adds(e) ? toggleChosen(i.id) : selectOnly(i.id)
+                }
               >
                 {name}
               </button>
