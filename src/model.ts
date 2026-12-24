@@ -7,6 +7,7 @@ import {
   translate,
 } from "./preferences";
 import type { Value } from "./adMode";
+import { cloneTransform, fitBox, type TransformValue } from "./layerGeometry";
 import { migrate, VERSION } from "./migrate";
 import { base, fail, file, load, read, save, useData } from "./storage";
 export const uid = () => crypto.randomUUID() as string;
@@ -47,6 +48,8 @@ export type Point = { t: number; x: number; y: number; down: boolean };
 export type Take = {
   audioOnly?: boolean;
   silent?: boolean;
+  /** 読み込んだ素材。録画したテイクには付けない。 */
+  imported?: boolean;
   id: string;
   name: string;
   width: number;
@@ -68,7 +71,15 @@ export type Clip = {
   start: number;
   end: number;
   speed: number;
+  /** 動画の位置・倍率・回転。visual の同名の値は録画画面だけで使う。 */
+  transform: TransformValue;
 };
+/** 操作を分けるため、変形の値を共有しない写しを作る。 */
+export const copyClip = (c: Clip, values: Partial<Clip>): Clip => ({
+  ...c,
+  transform: cloneTransform(c.transform),
+  ...values,
+});
 const initial = {
   aspect: "4:5" as keyof typeof sizes,
   stage: 1,
@@ -176,9 +187,20 @@ export function layersAt(t: number, clips = project().clips) {
 export const movie = (id: string) =>
   "takes/" + id + (take(id)?.audioOnly ? ".audio" : ".mp4");
 export const asset = (id: string) => file("assets/" + id);
+/** 映像の縦横比に合わせた、box の中の位置と大きさ。 */
+export function fitTake(t: Take, box = fullFrame) {
+  const [w, h] = frameSize();
+  return fitBox(box, [t.width, t.height], [w, h]);
+}
 export function add(t: Take, at = total()) {
   const p = project();
   if (!t.audioOnly) p.frame ??= [t.width, t.height];
+  // 録画したテイクは録画画面の見た目を引き継ぐ。
+  const transform =
+    config.game && !t.imported
+      ? cloneTransform(p.visual)
+      : { game: [...fullFrame], zoom: 1, rotation: 0 };
+  if (!t.audioOnly) transform.game = fitTake(t, transform.game);
   p.clips.unshift({
     at,
     volume: 1,
@@ -188,6 +210,7 @@ export function add(t: Take, at = total()) {
     start: 0,
     end: t.duration,
     speed: 1,
+    transform,
   });
 }
 export const ui = {

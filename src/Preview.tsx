@@ -1,4 +1,4 @@
-import { Transform } from "./Transform";
+import { LayerTransform } from "./LayerTransform";
 import { dragItem } from "./itemDrag";
 import { SnapGuides } from "./SnapGuides";
 import { noLines } from "./transformSnap";
@@ -228,6 +228,7 @@ export function Preview({
                   width,
                   height,
                   opacity: 1,
+                  transform: project().visual,
                   time: t,
                   points: rec?.points ?? trail,
                 },
@@ -298,29 +299,39 @@ export function Preview({
           }}
         />
         {ui.placing && <SnapGuides lines={guides} />}
-        {db.edit &&
-          !ui.placing &&
-          !ui.playing &&
-          !ui.busy &&
-          previewLayers(total()).some(
-            ({ c }) => !c.hidden && c.opacity > 0 && !take(c.take).audioOnly,
-          ) && (
-            <Transform
-              key={active().id}
-              value={v}
-              width={w * scale}
-              height={h * scale}
-              margin={[(space[0] - w * scale) / 2, (space[1] - h * scale) / 2]}
-              labels={{
-                move: translate("動画を移動", "Move video"),
-                scale: translate("拡大縮小", "Scale video"),
-                rotate: translate("回転", "Rotate video"),
-              }}
-              onChange={(next) =>
-                change(() => Object.assign(v, next), "video-transform")
-              }
-            />
-          )}
+        {db.edit && !ui.placing && !ui.playing && !ui.busy && (
+          <LayerTransform
+            key={active().id}
+            layers={previewLayers(total())
+              .filter(
+                ({ c }) =>
+                  !c.hidden &&
+                  !c.locked &&
+                  c.opacity > 0 &&
+                  !take(c.take).audioOnly,
+              )
+              .map(({ c }) => ({ id: c.id, value: c.transform }))}
+            selected={ui.clip}
+            onSelect={(id) => {
+              ui.clip = id;
+              render();
+            }}
+            width={w * scale}
+            height={h * scale}
+            margin={[(space[0] - w * scale) / 2, (space[1] - h * scale) / 2]}
+            labels={{
+              move: translate("動画を移動", "Move video"),
+              scale: translate("拡大縮小", "Scale video"),
+              rotate: translate("回転", "Rotate video"),
+            }}
+            onChange={(id, next) =>
+              change(() => {
+                const c = project().clips.find((c) => c.id === id);
+                if (c) c.transform = next;
+              }, "video-transform-" + id)
+            }
+          />
+        )}
         {!db.edit && (
           <iframe
             title={translate("ゲーム", "Game")}
@@ -408,7 +419,13 @@ function playback(
       if (ui.playing && video.paused && !video.ended)
         void video.play().catch(() => {});
       if (!c.hidden && !info.audioOnly && c.opacity && video.readyState >= 2)
-        frames.push({ ...info, source: video, time, opacity: c.opacity });
+        frames.push({
+          ...info,
+          source: video,
+          time,
+          opacity: c.opacity,
+          transform: c.transform,
+        });
     }
     if (song !== b.asset) {
       music.pause();

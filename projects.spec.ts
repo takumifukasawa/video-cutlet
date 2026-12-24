@@ -146,7 +146,7 @@ test("以前の形式は控えを残して保存し、古い画面と新しい�
   await expect
     .poll(async () => (await saved("old")).lines[0].name)
     .toBe("変更後");
-  expect((await saved("old")).version).toBe(1);
+  expect((await saved("old")).version).toBe(2);
   expect(await saved("old", "project.v0.json")).toEqual(old);
   const status = await page.evaluate(
     async (body) =>

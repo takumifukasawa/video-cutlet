@@ -1,9 +1,11 @@
 import { preferences, translate } from "./preferences";
+import { TransformFields } from "./TransformFields";
 import { Panel, field, Upload } from "./Controls";
 import {
   change,
   fonts,
   item,
+  db,
   fullFrame,
   project,
   render,
@@ -72,7 +74,6 @@ function Layer({ i }: { i: Item }) {
 export function Visual() {
   const v = project().visual,
     f = field(v),
-    r = field(v.game),
     h = field(v.hand),
     list = v.items,
     selected = list.find((i) => i.id === ui.selected);
@@ -86,39 +87,7 @@ export function Visual() {
     <>
       <Panel title={translate("画面", "Canvas")}>
         {f.color("bg", translate("背景色", "Background"))}
-        <div>
-          <button
-            className={
-              v.zoom === 1 &&
-              v.rotation === 0 &&
-              fullFrame.every((n, i) => v.game[i] === n)
-                ? "on"
-                : ""
-            }
-            onClick={() =>
-              change(() => {
-                v.game = [...fullFrame];
-                v.zoom = 1;
-                v.rotation = 0;
-              })
-            }
-          >
-            {translate("全面", "Fill")}
-          </button>
-        </div>
-        {r.range(0, translate("横", "X"), -1)}
-        {r.range(1, translate("縦", "Y"), -1)}
-        {f.range("zoom", translate("倍率", "Zoom"), 0.1, 4)}
-        {f.range(
-          "rotation",
-          translate("回転 (°)", "Rotation (°)"),
-          -180,
-          180,
-          1,
-          false,
-        )}
-        {r.range(2, translate("幅", "Width"), 0.2)}
-        {r.range(3, translate("高さ", "Height"), 0.2)}
+        {!db.edit && <TransformFields value={v} full={fullFrame} />}
         {f.range(
           "radius",
           translate("角の丸み", "Corner radius"),

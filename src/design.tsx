@@ -1,4 +1,5 @@
 import { snapAt } from "./snap";
+import { LayerTransform } from "./LayerTransform";
 import { Transform, type TransformValue } from "./Transform";
 import { useState, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -318,6 +319,7 @@ function Guide() {
         </div>
         <SnapComparison />
         <TransformComparison />
+        <LayerTransformExample />
       </main>
     </>
   );
@@ -361,6 +363,56 @@ function TransformComparison() {
         <Transform
           value={v}
           onChange={set}
+          width={240}
+          height={180}
+          labels={{ move: "移動", scale: "拡大縮小", rotate: "回転" }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function LayerTransformExample() {
+  const [selected, select] = useState("");
+  const [layers, set] = useState([
+    {
+      id: "手前",
+      value: { game: [0.55, 0.1, 0.35, 0.35], zoom: 1, rotation: 0 },
+    },
+    { id: "奥", value: { game: [0, 0, 1, 1], zoom: 0.8, rotation: 0 } },
+  ]);
+  return (
+    <div className="layer-demo">
+      <h2>動画レイヤーごとの操作</h2>
+      <p>
+        クリックで一番手前のレイヤーを選び、枠の中をドラッグして動かします。
+        <br />
+        選択中: {selected || "なし"}
+      </p>
+      <div className="screen" style={{ width: 240, height: 180 }}>
+        {[...layers]
+          .reverse()
+          .map(({ id, value: { game, zoom, rotation } }) => (
+            <span
+              key={id}
+              style={{
+                left: game[0] * 240,
+                top: game[1] * 180,
+                width: game[2] * 240,
+                height: game[3] * 180,
+                transform: `rotate(${rotation}deg) scale(${zoom})`,
+              }}
+            >
+              {id}
+            </span>
+          ))}
+        <LayerTransform
+          layers={layers}
+          selected={selected}
+          onSelect={select}
+          onChange={(id, value) =>
+            set((old) => old.map((l) => (l.id === id ? { id, value } : l)))
+          }
           width={240}
           height={180}
           labels={{ move: "移動", scale: "拡大縮小", rotate: "回転" }}

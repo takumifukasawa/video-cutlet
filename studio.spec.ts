@@ -533,9 +533,6 @@ test("レイヤーの重なり・移動・音声とロックを保存して書�
   await page.goto("./");
   await page.getByRole("button", { name: /^編集/ }).click({ timeout: 5000 });
   await page.getByText("新規", { exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "全面", exact: true }),
-  ).toHaveCount(1);
   await expect(page.getByText(/^(上下に余白|カード|＋ BGM)$/)).toHaveCount(0);
   const input = page.locator(".library input[type=file]");
   await input.evaluate(async (el) => {
@@ -601,6 +598,12 @@ test("レイヤーの重なり・移動・音声とロックを保存して書�
       .click();
   const rows = page.locator(".layer-row");
   await expect(rows).toHaveCount(3);
+  // 変形の欄は、選んだ動画にだけ出す。
+  const fill = page.getByRole("button", { name: "全面", exact: true });
+  await expect(fill).toHaveCount(0);
+  await rows.nth(1).locator(".layer-name").click();
+  await expect(fill).toHaveCount(1);
+  await rows.first().locator(".layer-name").click();
   const blue = () =>
     page
       .locator(".area canvas")
@@ -617,6 +620,41 @@ test("レイヤーの重なり・移動・音声とロックを保存して書�
   await rows.nth(2).getByLabel("映像を非表示").click();
   await expect(page.locator(".video-frame")).toHaveCount(1);
   await rows.nth(1).getByLabel("映像を非表示").click();
+  // 手前の青だけを右へ動かすと、左側に奥の赤が見える。位置はクリップごとに保存される。
+  await rows.nth(1).locator(".layer-name").click();
+  await page.waitForTimeout(200);
+  const movie = (await page.locator(".video-frame").boundingBox())!;
+  const middle = [movie.x + movie.width / 2, movie.y + 20] as const;
+  await page.mouse.move(...middle);
+  await page.mouse.down();
+  await page.mouse.move(middle[0] + movie.width / 2, middle[1], { steps: 4 });
+  await page.mouse.up();
+  const red = () =>
+    page.locator(".area canvas").evaluate((el: HTMLCanvasElement) => {
+      const g = el.getContext("2d")!;
+      return [80, 240].map((x) => g.getImageData(x, 120, 1, 1).data[0] > 200);
+    });
+  await expect.poll(red).toEqual([true, false]);
+  await page.screenshot({ path: testInfo.outputPath("layer-transform.png") });
+  const transforms = () =>
+    page.evaluate(async () => {
+      const r = await fetch("projects/test/data/project.json");
+      const p = await r.json();
+      return p.lines[p.index].project.clips.map(
+        (c: { transform: { game: number[] } }) => c.transform.game[0],
+      );
+    });
+  await expect.poll(transforms).toEqual([0, 0.5, 0]);
+  // 複製したクリップは、元のクリップと別々に動く。
+  await page.keyboard.press("Meta+d");
+  await expect(rows).toHaveCount(4);
+  await page
+    .getByRole("spinbutton", { name: "横", exact: true })
+    .press("ArrowRight");
+  await expect.poll(transforms).toEqual([0, 0.51, 0.5, 0]);
+  for (let n = 0; n < 3; n++) await page.keyboard.press("Control+z");
+  await expect(rows).toHaveCount(3);
+  await expect.poll(transforms).toEqual([0, 0, 0]);
   const clip = rows.first().locator(".clip");
   const box = (await clip.boundingBox())!;
   const video = (await rows.nth(1).locator(".clip").boundingBox())!;
@@ -702,6 +740,65 @@ test("レイヤー変形枠の表示", async ({ page }, testInfo) => {
     ]);
   expect(sizes[0]).toBeGreaterThanOrEqual(12);
   expect(sizes[1]).toBeLessThan(sizes[0]);
+});
+
+test("動画レイヤーを 1 つずつ選んで動かす", async ({ page }) => {
+  const { fitBox, layerAt } = await import("./src/layerGeometry");
+  expect(fitBox([0, 0, 1, 1], [200, 100], [100, 100])).toEqual([
+    0, 0.25, 1, 0.5,
+  ]);
+  expect(fitBox([0, 0, 1, 1], [100, 101], [100, 100])).toEqual([0, 0, 1, 1]);
+  // 90° 回した横長の枠は、縦長の範囲で当たる。
+  const turned = [{ value: { game: [0, 0.4, 1, 0.2], zoom: 1, rotation: 90 } }];
+  expect(layerAt(turned, [50, 5], [100, 100])).toBe(turned[0]);
+  expect(layerAt(turned, [5, 50], [100, 100])).toBeUndefined();
+
+  await page.goto("./design.html");
+  const demo = page.locator(".layer-demo");
+  await demo.scrollIntoViewIfNeeded();
+  const screen = (await demo.locator(".screen").boundingBox())!;
+  const at = (x: number, y: number) => [screen.x + x, screen.y + y] as const;
+  const left = async (id: string) =>
+    (await demo.locator(".screen > span", { hasText: id }).boundingBox())!.x -
+    screen.x;
+  const chosen = (id: string) =>
+    expect(demo.locator("p")).toContainText("選択中: " + id);
+  const drag = async (
+    from: readonly [number, number],
+    to: readonly [number, number],
+  ) => {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...to, { steps: 4 });
+  };
+  // 240×180 の画面。手前は横 132〜216px、奥は 80% で横 24〜216px。
+  await page.mouse.click(...at(60, 130));
+  await chosen("奥");
+  // 枠の中のドラッグは、手前に重なりがあっても選んだレイヤーを動かす。
+  await drag(at(170, 50), at(180, 50));
+  await page.mouse.up();
+  await chosen("奥");
+  expect(await left("奥")).toBeCloseTo(34, 0);
+  expect(await left("手前")).toBeCloseTo(132, 0);
+  // クリックは一番手前を選ぶ。
+  await page.mouse.click(...at(170, 50));
+  await chosen("手前");
+  // 枠の外にある別のレイヤーは、選ぶのと同時に動かせる。
+  await drag(at(60, 130), at(50, 130));
+  await page.mouse.up();
+  await chosen("奥");
+  expect(await left("奥")).toBeCloseTo(24, 0);
+  // Shift で、もう一方のレイヤーの左端（24px）に合う。
+  await page.mouse.click(...at(170, 50));
+  await drag(at(170, 50), at(170 - 103, 60));
+  expect(await left("手前")).toBeCloseTo(29, 0);
+  await page.keyboard.down("Shift");
+  await expect(demo.locator(".snap-guides .vertical")).toHaveCount(1);
+  expect(await left("手前")).toBeCloseTo(24, 0);
+  await page.keyboard.up("Shift");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  expect(await left("手前")).toBeCloseTo(132, 0);
 });
 
 test("回転した変形枠のハンドルは枠の角に付く", async ({ page }) => {

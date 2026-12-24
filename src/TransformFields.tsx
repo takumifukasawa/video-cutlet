@@ -1,0 +1,53 @@
+import { field } from "./Controls";
+import type { TransformValue } from "./layerGeometry";
+import { change } from "./model";
+import { translate } from "./preferences";
+
+/** 変形の数値欄。録画画面とクリップで共用する。full は「全面」を押したときの位置と大きさ。 */
+export function TransformFields({
+  value: v,
+  full,
+}: {
+  value: TransformValue;
+  full: number[];
+}) {
+  const f = field(v),
+    r = field(v.game);
+  return (
+    <>
+      <div>
+        <button
+          className={
+            v.zoom === 1 &&
+            v.rotation === 0 &&
+            full.every((n, i) => Math.abs(v.game[i] - n) < 1e-6)
+              ? "on"
+              : ""
+          }
+          onClick={() =>
+            change(() => {
+              v.game = [...full];
+              v.zoom = 1;
+              v.rotation = 0;
+            })
+          }
+        >
+          {translate("全面", "Fill")}
+        </button>
+      </div>
+      {r.range(0, translate("横", "X"), -1)}
+      {r.range(1, translate("縦", "Y"), -1)}
+      {f.range("zoom", translate("倍率", "Zoom"), 0.1, 4)}
+      {f.range(
+        "rotation",
+        translate("回転 (°)", "Rotation (°)"),
+        -180,
+        180,
+        1,
+        false,
+      )}
+      {r.range(2, translate("幅", "Width"), 0.2)}
+      {r.range(3, translate("高さ", "Height"), 0.2)}
+    </>
+  );
+}

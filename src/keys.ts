@@ -1,4 +1,5 @@
 import {
+  copyClip,
   change,
   clamp,
   db,
@@ -36,7 +37,7 @@ export function split() {
     return;
   change(() => {
     const { c, time } = hit,
-      r = { ...c, at: ui.time, start: time, id: uid() };
+      r = copyClip(c, { at: ui.time, start: time, id: uid() });
     c.end = time;
     project().clips.splice(project().clips.indexOf(c) + 1, 0, r);
     ui.clip = r.id;
@@ -50,7 +51,7 @@ export function duplicate(remove = false) {
     if (remove) {
       list.splice(i, 1);
       ui.clip = "";
-    } else list.splice(i, 0, { ...list[i], id: (ui.clip = uid()) });
+    } else list.splice(i, 0, copyClip(list[i], { id: (ui.clip = uid()) }));
     ui.playing = false;
   });
 }
