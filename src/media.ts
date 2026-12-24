@@ -5,13 +5,13 @@ import {
   BufferTarget,
   EncodedAudioPacketSource,
   Input,
-  BlobSource,
   ALL_FORMATS,
   CanvasSink,
 } from "mediabunny";
 import { audioCodec, encodeAudio, videoSource } from "./encode";
 import { scheduleVolume } from "./edgeFades";
 import { exportFile } from "./exportFile";
+import { inspectMedia } from "./importChecks";
 import { canvas, draw, prepare } from "./draw";
 import { type Tap } from "./adMode";
 import {
@@ -180,6 +180,7 @@ export async function recording(
           thumb,
           width: el.width,
           height: el.height,
+          fps,
         },
         dropped,
       };
@@ -252,49 +253,24 @@ async function mix(p: Project, d: number) {
 }
 
 export async function importMedia(f: File): Promise<Take> {
-  const input = new Input({ source: new BlobSource(f), formats: ALL_FORMATS });
-  try {
-    const video = await input.getPrimaryVideoTrack(),
-      audio = await input.getPrimaryAudioTrack(),
-      duration = await input.computeDuration();
-    if (
-      (!video && !audio) ||
-      !(duration > 0) ||
-      !Number.isFinite(duration) ||
-      (video && !(await video.canDecode()))
-    )
-      throw Error(
-        f.name + " — " + translate("読み込めない形式です", "Unsupported media"),
-      );
-    const id = uid();
-    let thumb = "";
-    if (video) {
-      const first = await new CanvasSink(video, { width: 160 }).getCanvas(
-        await video.getFirstTimestamp(),
-      );
-      if (first) {
-        const el = canvas(first.canvas.width, first.canvas.height);
-        el.getContext("2d")!.drawImage(first.canvas, 0, 0);
-        thumb = el.toDataURL();
-      }
-    }
-    await save("takes/" + id + (video ? ".mp4" : ".audio"), f);
-    return {
-      id,
-      name: f.name,
-      created: Date.now(),
-      duration,
-      width: video?.displayWidth ?? 0,
-      height: video?.displayHeight ?? 0,
-      points: [],
-      thumb,
-      audioOnly: !video,
-      silent: !audio,
-      imported: true,
-    };
-  } finally {
-    input.dispose();
+  const { frame, ...info } = await inspectMedia(f),
+    id = uid();
+  let thumb = "";
+  if (frame) {
+    const el = canvas(frame.width, frame.height);
+    el.getContext("2d")!.drawImage(frame, 0, 0);
+    thumb = el.toDataURL();
   }
+  await save("takes/" + id + (info.audioOnly ? ".audio" : ".mp4"), f);
+  return {
+    ...info,
+    id,
+    name: f.name,
+    created: Date.now(),
+    points: [],
+    thumb,
+    imported: true,
+  };
 }
 
 async function* framesFor(c: Clip, fps: number, count: number) {

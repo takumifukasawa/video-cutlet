@@ -27,6 +27,12 @@ import {
 } from "./model";
 import { Confirm, field, Panel } from "./Controls";
 import { duplicate, play, ripple, seek, split } from "./keys";
+import {
+  addFailure,
+  clearFailures,
+  ImportFailures,
+  LostAudio,
+} from "./ImportIssues";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
 import { Visual } from "./Visual";
@@ -43,6 +49,7 @@ export function Library() {
           onChange={async (e) => {
             const files = Array.from(e.target.files ?? []);
             e.target.value = "";
+            clearFailures();
             for (const f of files) {
               try {
                 ui.busy = translate("読み込み中 ", "Importing ") + f.name;
@@ -50,7 +57,7 @@ export function Library() {
                 db.takes.unshift(await importMedia(f));
                 await persist();
               } catch (error) {
-                notice(error);
+                addFailure(f.name, error);
               } finally {
                 ui.busy = "";
                 render();
@@ -59,6 +66,7 @@ export function Library() {
           }}
         />
       </label>
+      <ImportFailures />
       {!db.takes.length && (
         <p>
           {config.game
@@ -88,6 +96,7 @@ export function Library() {
               ? translate("音声", "Audio")
               : t.width + "×" + t.height}
           </small>
+          <LostAudio t={t} />
           <small>
             {db.lines
               .map((l) => {

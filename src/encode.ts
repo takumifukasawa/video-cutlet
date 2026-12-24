@@ -8,13 +8,20 @@ import {
   type EncodedPacket,
 } from "mediabunny";
 
+/** 書き出しの映像のビットレートの上限（bps）。根拠は docs/decisions/0015-import-checks.md。 */
+const MAX_BITRATE = 40_000_000;
+export const exportBitrate = (width: number, height: number, fps: number) =>
+  Math.min(MAX_BITRATE, Math.round(width * height * fps * 0.12));
+
 /** live は録画用の設定。 */
 export function videoSource(el: HTMLCanvasElement, fps: number, live: boolean) {
   // On macOS the hardware encoder can stall with six frames in flight at 1600×2000.
   return new CanvasSource(el, {
     codec: "avc",
     ...(live ? { hardwareAcceleration: "prefer-software" as const } : {}),
-    bitrate: Math.round(el.width * el.height * fps * (live ? 0.15 : 0.12)),
+    bitrate: live
+      ? Math.round(el.width * el.height * fps * 0.15)
+      : exportBitrate(el.width, el.height, fps),
     keyFrameInterval: live ? 0.5 : 2,
     latencyMode: live ? "realtime" : "quality",
   });

@@ -390,7 +390,11 @@ function playback(
     for (const layer of active) {
       const { c, time } = layer,
         info = take(c.take),
-        volume = c.muted ? 0 : c.volume * (info.audioOnly ? 1 : p.gameVolume),
+        // 書き出しで使えない音声は、プレビューでも鳴らさない。
+        volume =
+          c.muted || info.silent
+            ? 0
+            : c.volume * (info.audioOnly ? 1 : p.gameVolume),
         source = videos.sync(layer, volume, ui.playing, now);
       if (source && !c.hidden && !info.audioOnly && c.opacity)
         frames.push({

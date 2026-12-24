@@ -227,6 +227,20 @@ h3,
 .library p {
   margin: 10px;
 }
+.import-failures {
+  margin: 10px;
+  overflow-wrap: anywhere;
+  strong {
+    color: var(--error);
+  }
+  p {
+    margin: 6px 0;
+  }
+}
+.lost-audio {
+  display: block;
+  color: var(--error);
+}
 article {
   padding: 8px;
 }
