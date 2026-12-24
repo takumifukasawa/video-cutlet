@@ -10,10 +10,16 @@ import {
   snapRotation,
   snapZoom,
 } from "./transformSnap";
-import { placeHandle, scaleCursor } from "./transformHandles";
+import { placeHandles, scaleCursor } from "./transformHandles";
 
 export type TransformValue = { game: number[]; zoom: number; rotation: number };
 type Tool = "move" | "scale" | "rotate";
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+];
 const limit = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
 const round = (v: number) => Math.round(v * 10000) / 10000;
@@ -170,26 +176,24 @@ export function Transform({
       controller.signal,
     );
   }
-  function corner(i: number, j: number) {
-    const [left, top] = placeHandle(
-      [cx, cy],
-      [
-        cx + i * a * Math.cos(angle) - j * b * Math.sin(angle),
-        cy + i * a * Math.sin(angle) + j * b * Math.cos(angle),
-      ],
-      [width, height],
-      margin,
-    );
-    return { left, top };
-  }
-  function scaleHandle(i: number, j: number) {
+  const handles = placeHandles(
+    [cx, cy],
+    CORNERS.map(([i, j]) => [
+      cx + i * a * Math.cos(angle) - j * b * Math.sin(angle),
+      cy + i * a * Math.sin(angle) + j * b * Math.cos(angle),
+    ]),
+    [width, height],
+    margin,
+  );
+  function scaleHandle([i, j]: number[], n: number) {
     return (
       <span
         key={"scale" + i + j}
         className="scale"
         title={labels.scale}
         style={{
-          ...corner(i, j),
+          left: handles[n][0],
+          top: handles[n][1],
           cursor: scaleCursor(
             rotation + (Math.atan2(j * b, i * a) * 180) / Math.PI,
           ),
@@ -199,7 +203,7 @@ export function Transform({
     );
   }
   // 回転は Photoshop と同じく角の外側で受ける。角ごとに外向きの曲線矢印を出す。
-  function rotateHandle(i: number, j: number) {
+  function rotateHandle([i, j]: number[], n: number) {
     const turn = { "-1-1": 0, "1-1": 90, "11": 180, "-11": 270 }["" + i + j]!;
     const deg = turn + rotation;
     return (
@@ -208,7 +212,8 @@ export function Transform({
         className="rotate"
         title={labels.rotate}
         style={{
-          ...corner(i, j),
+          left: handles[n][0],
+          top: handles[n][1],
           transform: "translate(-50%, -50%) rotate(" + deg + "deg)",
           cursor: rotateCursor(deg),
         }}
@@ -252,14 +257,8 @@ export function Transform({
         </svg>
       </div>
       <SnapGuides lines={guides} />
-      {rotateHandle(-1, -1)}
-      {rotateHandle(1, -1)}
-      {rotateHandle(-1, 1)}
-      {rotateHandle(1, 1)}
-      {scaleHandle(-1, -1)}
-      {scaleHandle(1, -1)}
-      {scaleHandle(-1, 1)}
-      {scaleHandle(1, 1)}
+      {CORNERS.map(rotateHandle)}
+      {CORNERS.map(scaleHandle)}
     </div>
   );
 }

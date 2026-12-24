@@ -6,21 +6,29 @@ const HANDLE = 8,
   ARROW = 20;
 
 /**
- * 変形枠の角のハンドルを置く位置。画面の周囲 margin まで見えるものとし、その中の角はそのまま返す。
- * 外に出た角は中心と結ぶ線に沿って戻す。縦横を別々に寄せると、回転した枠の線から外れて見える。
+ * 変形枠の四隅のハンドルを置く位置。画面の周囲 margin まで見えるものとする。
+ * 見えている角が 1 つでもあれば、四隅とも実際の角に置く（見えない角はプレビューの縁で隠れる）。
+ * 四隅とも見えないときだけ、操作できるように中心と結ぶ線に沿って見える範囲へ戻す。
  */
-export function placeHandle(
+export function placeHandles(
   center: Vec,
-  corner: Vec,
+  corners: Vec[],
   size: Vec,
   margin: Vec,
-): Vec {
-  const inside = [0, 1].every(
-    (k) =>
-      corner[k] >= HANDLE - margin[k] &&
-      corner[k] <= size[k] + margin[k] - HANDLE,
+): Vec[] {
+  const visible = corners.some((corner) =>
+    [0, 1].every(
+      (k) =>
+        corner[k] >= HANDLE - margin[k] &&
+        corner[k] <= size[k] + margin[k] - HANDLE,
+    ),
   );
-  if (inside) return corner;
+  if (visible) return corners;
+  return corners.map((corner) => pullBack(center, corner, size, margin));
+}
+
+/** 縦横を別々に寄せると回転した枠の線から外れて見えるため、中心と結ぶ線に沿って戻す。 */
+function pullBack(center: Vec, corner: Vec, size: Vec, margin: Vec): Vec {
   const min = margin.map((m) => ARROW - m),
     max = margin.map((m, k) => size[k] + m - ARROW);
   // 中心も外にあるときは、見える範囲の縁から角へ向かう。

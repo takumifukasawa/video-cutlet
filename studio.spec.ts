@@ -705,17 +705,30 @@ test("レイヤー変形枠の表示", async ({ page }, testInfo) => {
 });
 
 test("回転した変形枠のハンドルは枠の角に付く", async ({ page }) => {
-  const { placeHandle, scaleCursor } = await import("./src/transformHandles");
-  // 画面の外でも、余白の中に見えている角は動かさない。
-  expect(placeHandle([100, 100], [-60, 80], [200, 200], [100, 24])).toEqual([
-    -60, 80,
-  ]);
-  // 見えない角は、中心と結ぶ線に沿って戻す。
-  const [x, y] = placeHandle([100, 100], [-300, 300], [200, 200], [24, 24]);
+  const { placeHandles, scaleCursor } = await import("./src/transformHandles");
+  type Vec = [number, number];
+  // 1 つでも見えていれば、余白の中の角も見えない角も動かさない。
+  const partly: Vec[] = [
+    [-60, 80],
+    [120, -300],
+    [80, 500],
+    [260, 120],
+  ];
+  expect(placeHandles([100, 100], partly, [200, 200], [100, 24])).toEqual(
+    partly,
+  );
+  // 四隅とも見えないときは、中心と結ぶ線に沿って戻す。
+  const hidden: Vec[] = [
+    [-300, 300],
+    [-300, -300],
+    [500, 300],
+    [500, -100],
+  ];
+  const [[x, y]] = placeHandles([100, 100], hidden, [200, 200], [24, 24]);
   expect(x).toBeCloseTo(-4);
   expect(y).toBeCloseTo(152);
   // 中心も角も見えないときも、見える範囲に収める。
-  const far = placeHandle([-300, 100], [-500, 50], [200, 200], [24, 24]);
+  const [far] = placeHandles([-300, 100], [[-500, 50]], [200, 200], [24, 24]);
   expect(far[0]).toBeCloseTo(-4);
   expect(far[1]).toBeGreaterThanOrEqual(-4);
   expect(scaleCursor(45)).toBe("nwse-resize");
