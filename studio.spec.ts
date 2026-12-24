@@ -683,6 +683,19 @@ test("レイヤーの重なり・移動・音声とロックを保存して書�
   await rows.nth(1).getByLabel("ロック").click();
   await page.keyboard.press("Delete");
   await expect(rows).toHaveCount(3);
+  // 保存が終わる前に読み込み直すと、ロックする前の状態に戻る。
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const db = await (
+          await fetch("projects/test/data/project.json")
+        ).json();
+        return db.lines[db.index].project.clips.map(
+          (c: { locked?: boolean }) => !!c.locked,
+        );
+      }),
+    )
+    .toEqual([false, true, false]);
   await page.reload();
   await expect(rows.nth(1).getByLabel("ロック")).toHaveAttribute(
     "aria-pressed",
@@ -790,6 +803,7 @@ test("動画レイヤーを 1 つずつ選んで動かす", async ({ page }) => 
   expect(await left("奥")).toBeCloseTo(24, 0);
   // Shift で、もう一方のレイヤーの左端（24px）に合う。
   await page.mouse.click(...at(170, 50));
+  await chosen("手前");
   await drag(at(170, 50), at(170 - 103, 60));
   expect(await left("手前")).toBeCloseTo(29, 0);
   await page.keyboard.down("Shift");
