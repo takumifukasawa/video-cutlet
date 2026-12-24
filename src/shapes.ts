@@ -1,6 +1,6 @@
 /** 図形の種類と大きさ。寸法は文字と同じく、画面の短い辺を 1600 としたときの px。 */
 export type Shape = {
-  kind: "rect" | "ellipse" | "line" | "arrow" | "mosaic";
+  kind: "rect" | "ellipse" | "line" | "arrow" | "mosaic" | "tap";
   /** 線と矢印では長さ。 */
   w: number;
   /** 線と矢印では太さ。 */
@@ -14,7 +14,7 @@ export type Shape = {
 };
 export const newShape = (kind: Shape["kind"] = "rect"): Shape => ({
   kind,
-  w: 600,
+  w: kind === "tap" ? 200 : 600,
   h: kind === "arrow" || kind === "line" ? 24 : 300,
   round: 0,
   alpha: 1,
@@ -25,8 +25,40 @@ export const isLine = ({ kind }: Shape) => kind === "line" || kind === "arrow";
 
 /** 矢印の頭の、太さに対する長さと幅。 */
 const HEAD = { length: 4, width: 4 };
+/** 映像の中の場所を指すもの。寄りに付いて動き、「動き」の設定は使わない。 */
+export const isPinned = (s?: Shape) =>
+  s?.kind === "mosaic" || s?.kind === "tap";
+
+/** タップ印の 1 回の長さ（秒）。 */
+export const TAP = 0.6;
+/** 輪が広がりながら消える。age は表示の開始からの秒。1 秒ごとに繰り返す。 */
+function drawTap(
+  g: CanvasRenderingContext2D,
+  s: Shape,
+  color: string,
+  u: number,
+  age: number,
+) {
+  const p = (age % 1) / TAP;
+  if (p >= 1) return;
+  const r = (s.w * u) / 2;
+  g.save();
+  g.shadowColor = "transparent";
+  g.fillStyle = g.strokeStyle = color;
+  g.globalAlpha = 0.45 * (1 - p);
+  g.beginPath();
+  g.arc(0, 0, r * 0.35, 0, 7);
+  g.fill();
+  g.globalAlpha = 1 - p;
+  g.lineWidth = r * 0.12;
+  g.beginPath();
+  g.arc(0, 0, r * (0.35 + 0.59 * p), 0, 7);
+  g.stroke();
+  g.restore();
+}
 /** 傾きを含めて、図形を囲む大きさ。 */
 export function shapeSize(s: Shape) {
+  if (s.kind === "tap") return { w: s.w, h: s.w };
   const h = s.kind === "arrow" ? s.h * HEAD.width : s.h,
     a = (s.angle * Math.PI) / 180,
     cos = Math.abs(Math.cos(a)),
@@ -108,8 +140,10 @@ export function drawShape(
     strokeWidth: number;
   },
   u: number,
+  age = 0,
 ) {
   if (s.kind === "mosaic") return drawMosaic(g, s, u);
+  if (s.kind === "tap") return drawTap(g, s, fill, u, age);
   const path = outline(s, u);
   g.save();
   g.rotate((s.angle * Math.PI) / 180);

@@ -141,3 +141,35 @@ test("矢印は指定した向きに描かれる", async ({ page }) => {
     })
     .toBe(true);
 });
+
+test("タップ印は再生位置から 1 秒だけ出て、輪が広がって消える", async ({
+  page,
+}) => {
+  await open(page);
+  await page.locator("footer output").click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.getByRole("button", { name: "＋ タップ印" }).click();
+  await expect(page.getByLabel("動き")).toHaveCount(0);
+  /** 中央から左右へ、灰色の素材より明るい部分の広がり。 */
+  const reach = async () => {
+    const v = await row(page, 130, 120, 60),
+      base = v[0];
+    return v.filter((n) => n > base + 15).length;
+  };
+  await expect.poll(reach).toBeGreaterThan(8);
+  const first = await reach();
+  await page.locator("footer output").click();
+  // 0.3 秒後は輪が外にあり、0.7 秒後は消えている。
+  for (let n = 0; n < 18; n++) await page.keyboard.press("ArrowRight");
+  const edge = async () => {
+    const v = await row(page, 130, 120, 60);
+    return v.findIndex((n) => n > v[0] + 15);
+  };
+  await expect.poll(edge).toBeGreaterThan(0);
+  expect(30 - (await edge())).toBeGreaterThan(first / 2 + 2);
+  for (let n = 0; n < 24; n++) await page.keyboard.press("ArrowRight");
+  await expect.poll(reach).toBe(0);
+  const bar = page.locator(".item-bar");
+  expect((await bar.boundingBox())!.width).toBeCloseTo(60, 0);
+});

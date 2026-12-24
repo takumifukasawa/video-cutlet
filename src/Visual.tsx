@@ -2,6 +2,7 @@ import { preferences, translate } from "./preferences";
 import { TransformFields } from "./TransformFields";
 import { Panel, field, Upload } from "./Controls";
 import { ItemRangeFields } from "./ItemRangeFields";
+import { isPinned } from "./shapes";
 import { ShapeButtons, ShapeFields } from "./ShapeFields";
 import { SubtitleFields, SubtitleUpload } from "./SubtitleFields";
 import {
@@ -69,7 +70,7 @@ function Layer({ i }: { i: Item }) {
       )}
       {f.range("x", translate("横", "X"))}
       {f.range("y", translate("縦", "Y"))}
-      {i.shape?.kind !== "mosaic" &&
+      {!isPinned(i.shape) &&
         f.select(
           "anim",
           translate("動き", "Animation"),

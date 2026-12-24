@@ -1,11 +1,11 @@
 import { field } from "./Controls";
-import { item, type Item } from "./model";
+import { db, item, ui, type Item } from "./model";
 import { translate } from "./preferences";
 import { isLine, newShape, type Shape } from "./shapes";
 
 /** 図形・矢印・モザイクを足すボタン。 */
 export function ShapeButtons({ append }: { append: (i: Item) => void }) {
-  const add = (kind: Shape["kind"], name: string) => (
+  const add = (kind: Shape["kind"], name: string, more?: Partial<Item>) => (
     <button
       onClick={() =>
         append({
@@ -17,6 +17,7 @@ export function ShapeButtons({ append }: { append: (i: Item) => void }) {
           strokeWidth: 0,
           shadow: false,
           shape: newShape(kind),
+          ...more,
         })
       }
     >
@@ -28,6 +29,11 @@ export function ShapeButtons({ append }: { append: (i: Item) => void }) {
       {add("rect", translate("図形", "Shape"))}
       {add("arrow", translate("矢印", "Arrow"))}
       {add("mosaic", translate("モザイク", "Mosaic"))}
+      {db.edit &&
+        add("tap", translate("タップ印", "Tap mark"), {
+          from: ui.time || undefined,
+          to: ui.time + 1,
+        })}
     </>
   );
 }
@@ -38,6 +44,13 @@ export function ShapeFields({ i, shape }: { i: Item; shape: Shape }) {
     mosaic = shape.kind === "mosaic",
     px = (key: "w" | "h" | "round", label: string, min: number, max: number) =>
       s.range(key, label, min, max, 1, false);
+  if (shape.kind === "tap")
+    return (
+      <>
+        {px("w", translate("印の大きさ", "Mark size"), 40, 600)}
+        <div>{f.color("fill", translate("色", "Color"))}</div>
+      </>
+    );
   return (
     <>
       {!mosaic &&

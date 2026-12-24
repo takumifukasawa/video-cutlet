@@ -9,7 +9,7 @@ import {
 import { cloneTransform, type TransformValue } from "./layerGeometry";
 import { inView, type View } from "./clipZoom";
 import { followZoom } from "./mosaicFollow";
-import { drawShape, shapeSize } from "./shapes";
+import { drawShape, isPinned, shapeSize, TAP } from "./shapes";
 import { wrap } from "./subtitles";
 import { unit } from "./resize";
 import { base } from "./storage";
@@ -170,7 +170,8 @@ export function draw(
     // 録画画面では、字幕の時刻が決まらないため出さない。
     if (i.cues && !i.text) continue;
     // モザイクは、動きで隠す範囲がずれたり消えたりしないようにする。
-    const anim = i.shape?.kind === "mosaic" ? "なし" : i.anim;
+    const pinned = isPinned(i.shape),
+      anim = pinned ? "なし" : i.anim;
     if (!i.visible || (!placing && anim === "点滅" && t % 1 >= 0.65)) continue;
     g.save();
     g.font = font(i, u);
@@ -204,7 +205,7 @@ export function draw(
       g.fillRect(0, cy - height / 2, W, height);
       g.globalAlpha = 1;
     }
-    if (i.shape?.kind === "mosaic") {
+    if (pinned) {
       const to = followZoom(placed, cx, cy);
       g.translate(to.x, to.y);
       g.scale(to.k, to.k);
@@ -229,7 +230,11 @@ export function draw(
         g.shadowOffsetY = 6 * u * scale;
         g.shadowBlur = 10 * u * scale;
       }
-      if (i.shape) drawShape(g, i.shape, i, u);
+      if (i.shape) {
+        // 配置モードでは、位置が分かるように広がった輪を出す。
+        const age = placing ? TAP / 2 : t - (i.from ?? 0);
+        drawShape(g, i.shape, i, u, age);
+      }
       g.textAlign = "center";
       g.textBaseline = "middle";
       g.lineJoin = "round";

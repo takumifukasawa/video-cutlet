@@ -38,6 +38,7 @@ import { ExportRangeFields, ExportRangeMarks } from "./ExportRangeFields";
 import { ZoomFields, ZoomMarks } from "./ZoomFields";
 import { groupMove } from "./groupMove";
 import { adds, group, isChosen, selectOnly, toggleChosen } from "./selection";
+import { NarrationButton } from "./NarrationButton";
 import { FrameSize } from "./FrameSize";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
@@ -508,6 +509,7 @@ export function Tracks() {
         >
           {translate("削除して詰める", "Ripple delete")}
         </button>
+        <NarrationButton />
         {!!group().length && (
           <span className="chosen-count">
             {translate(
