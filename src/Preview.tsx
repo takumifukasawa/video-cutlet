@@ -407,7 +407,8 @@ function playback(
           time,
           opacity: c.opacity,
           fade,
-          view: viewAt(c, time),
+          // 配置モードでは、置く場所を寄る前の映像で決める。
+          view: ui.placing ? undefined : viewAt(c, time),
           transform: c.transform,
         });
     }

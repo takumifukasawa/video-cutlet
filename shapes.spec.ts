@@ -67,7 +67,16 @@ test("モザイクは下にある文字を粗いマスにし、動きを付け�
         )
       ).flat(),
     );
-  const before = await area();
+  // フォントが届くと文字の形が変わる。届いて描き直されるまで待つ。
+  await page.evaluate(() => document.fonts.ready);
+  let before = NaN;
+  await expect
+    .poll(async () => {
+      const last = before;
+      before = await area();
+      return Math.abs(before - last);
+    })
+    .toBeLessThan(0.5);
   await page.getByRole("button", { name: "＋ モザイク" }).click();
   // マスは 48 / 1600 × 240 = 7px ほど。1 マスの中は同じ色になる。
   const same = async () => {

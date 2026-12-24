@@ -8,6 +8,7 @@ import {
 } from "./model";
 import { cloneTransform, type TransformValue } from "./layerGeometry";
 import { inView, type View } from "./clipZoom";
+import { followZoom } from "./mosaicFollow";
 import { drawShape, shapeSize } from "./shapes";
 import { wrap } from "./subtitles";
 import { unit } from "./resize";
@@ -159,7 +160,12 @@ export function draw(
     const below = frames.slice(j + 1);
     drawLayer(g, frames[j], v, [W, H], scale, below);
   }
-  const boxes: Box[] = [];
+  const boxes: Box[] = [],
+    placed = frames.map((f) => ({
+      ...place(f, [W, H]),
+      zoom: f.transform.zoom,
+      view: f.view,
+    }));
   for (const i of v.items) {
     // 録画画面では、字幕の時刻が決まらないため出さない。
     if (i.cues && !i.text) continue;
@@ -198,7 +204,11 @@ export function draw(
       g.fillRect(0, cy - height / 2, W, height);
       g.globalAlpha = 1;
     }
-    g.translate(cx, cy);
+    if (i.shape?.kind === "mosaic") {
+      const to = followZoom(placed, cx, cy);
+      g.translate(to.x, to.y);
+      g.scale(to.k, to.k);
+    } else g.translate(cx, cy);
     if (!placing) {
       const p = (t % 1.2) / 1.2,
         s = 1 + 0.12 * Math.exp(-7 * p) * Math.sin(30 * p);
