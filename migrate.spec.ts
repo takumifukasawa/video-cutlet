@@ -112,6 +112,28 @@ test("寸法を短い辺が 1600 の画面での値に直し、見た目の大�
   expect(empty.visual).toEqual(wide.visual);
 });
 
+test("図形に傾きとマスの大きさを補い、文字は変えない", () => {
+  const text = { text: "文字", size: 100 },
+    shape = { kind: "ellipse", w: 600, h: 300, round: 0, alpha: 1 };
+  const next = migrate({
+    version: 3,
+    settings: { aspect: "4:5" },
+    takes: [],
+    lines: [
+      {
+        project: {
+          clips: [],
+          visual: { ...visual, items: [text, { text: "", shape }] },
+        },
+      },
+    ],
+  })!;
+  expect(next.lines[0].project.visual.items).toEqual([
+    text,
+    { text: "", shape: { ...shape, angle: 0, block: 48 } },
+  ]);
+});
+
 test("新しい形式は開かない", () => {
   expect(migrate({ version: VERSION + 1, takes: [], lines: [] })).toBeNull();
 });

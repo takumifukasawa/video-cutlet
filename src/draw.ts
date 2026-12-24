@@ -7,7 +7,7 @@ import {
   clamp,
 } from "./model";
 import { cloneTransform, type TransformValue } from "./layerGeometry";
-import { drawShape } from "./shapes";
+import { drawShape, shapeSize } from "./shapes";
 import { wrap } from "./subtitles";
 import { unit } from "./resize";
 import { base } from "./storage";
@@ -146,8 +146,9 @@ export function draw(
   for (const i of v.items) {
     // 録画画面では、字幕の時刻が決まらないため出さない。
     if (i.cues && !i.text) continue;
-    if (!i.visible || (!placing && i.anim === "点滅" && t % 1 >= 0.65))
-      continue;
+    // モザイクは、動きで隠す範囲がずれたり消えたりしないようにする。
+    const anim = i.shape?.kind === "mosaic" ? "なし" : i.anim;
+    if (!i.visible || (!placing && anim === "点滅" && t % 1 >= 0.65)) continue;
     g.save();
     g.font = font(i, u);
     const size = i.size * u,
@@ -158,12 +159,12 @@ export function draw(
     const width = im
         ? W * i.width
         : i.shape
-          ? i.shape.w * u
+          ? shapeSize(i.shape).w * u
           : Math.max(40 * u, ...lines.map((l) => g.measureText(l).width)),
       height = im
         ? (width * im.naturalHeight) / (im.naturalWidth || 1)
         : i.shape
-          ? i.shape.h * u
+          ? shapeSize(i.shape).h * u
           : lines.length * size * 1.2;
     const cx = i.x * W,
       cy = i.y * H;
@@ -184,13 +185,13 @@ export function draw(
     if (!placing) {
       const p = (t % 1.2) / 1.2,
         s = 1 + 0.12 * Math.exp(-7 * p) * Math.sin(30 * p);
-      if (i.anim === "ぽよん") g.scale(s, s);
-      if (i.anim === "はねる")
+      if (anim === "ぽよん") g.scale(s, s);
+      if (anim === "はねる")
         g.translate(
           0,
           -0.25 * height * Math.abs(Math.sin((Math.PI * t) / 0.9)),
         );
-      if (i.anim === "ゆれる") g.rotate(0.07 * Math.sin(Math.PI * 1.6 * t));
+      if (anim === "ゆれる") g.rotate(0.07 * Math.sin(Math.PI * 1.6 * t));
     }
     if (im) {
       if (im.naturalWidth)

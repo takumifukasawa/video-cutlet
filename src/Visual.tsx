@@ -2,9 +2,8 @@ import { preferences, translate } from "./preferences";
 import { TransformFields } from "./TransformFields";
 import { Panel, field, Upload } from "./Controls";
 import { ItemRangeFields } from "./ItemRangeFields";
-import { ShapeFields } from "./ShapeFields";
+import { ShapeButtons, ShapeFields } from "./ShapeFields";
 import { SubtitleFields, SubtitleUpload } from "./SubtitleFields";
-import { newShape } from "./shapes";
 import {
   change,
   fonts,
@@ -70,14 +69,15 @@ function Layer({ i }: { i: Item }) {
       )}
       {f.range("x", translate("横", "X"))}
       {f.range("y", translate("縦", "Y"))}
-      {f.select(
-        "anim",
-        translate("動き", "Animation"),
-        ["なし", "ぽよん", "はねる", "ゆれる", "点滅"],
-        preferences.language === "en"
-          ? ["None", "Pop", "Bounce", "Wobble", "Blink"]
-          : undefined,
-      )}
+      {i.shape?.kind !== "mosaic" &&
+        f.select(
+          "anim",
+          translate("動き", "Animation"),
+          ["なし", "ぽよん", "はねる", "ゆれる", "点滅"],
+          preferences.language === "en"
+            ? ["None", "Pop", "Bounce", "Wobble", "Blink"]
+            : undefined,
+        )}
       {db.edit && !i.cues && <ItemRangeFields i={i} />}
     </>
   );
@@ -114,22 +114,7 @@ export function Visual() {
           <button onClick={() => append(item())}>
             {translate("＋ 文字", "＋ Text")}
           </button>
-          <button
-            onClick={() =>
-              append({
-                ...item(),
-                name: translate("図形", "Shape"),
-                text: "",
-                y: 0.5,
-                fill: "#ff5a4f",
-                strokeWidth: 0,
-                shadow: false,
-                shape: newShape(),
-              })
-            }
-          >
-            {translate("＋ 図形", "＋ Shape")}
-          </button>
+          <ShapeButtons append={append} />
           <Upload
             accept="image/*"
             label={translate("＋ 画像", "＋ Image")}

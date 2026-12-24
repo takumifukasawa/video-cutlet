@@ -28,6 +28,7 @@
 | [字幕（SRT）](decisions/0019-subtitles.md) | 字幕の持ち方、読み取る範囲、折り返し | 字幕の変更時 |
 | [クリップのフェード](decisions/0020-clip-fades.md) | フェードの長さ、分割や詰める操作との関係、音の切れ目との関係 | フェード・音量の変更時 |
 | [書き出す範囲](decisions/0021-export-range.md) | 範囲の持ち方、音声の切り出し | 書き出しの変更時 |
+| [モザイクと矢印](decisions/0022-mosaic-arrows.md) | 隠す範囲、マスの色の求め方、図形の種類 | 図形・モザイクの変更時 |
 | [入力部品](decisions/0004-controls.md) | Chrome での独自表示と色入力 | 対応ブラウザの変更時 |
 | [learnings.md](learnings.md) | 踏んだ罠と対処。ハーネスへ昇格する候補の溜まり場 | 罠を踏んで解決した直後 |
 | [tech-debt.md](tech-debt.md) | 既知の負債と返済状況。gc と定期リファクタの対象 | 負債を作った時・返した時 |
