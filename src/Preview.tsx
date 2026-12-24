@@ -1,4 +1,7 @@
 import { Transform } from "./Transform";
+import { dragItem } from "./itemDrag";
+import { SnapGuides } from "./SnapGuides";
+import { noLines } from "./transformSnap";
 import { translate } from "./preferences";
 import { useEffect, useRef, useState } from "react";
 import { draw, prepare, canvas } from "./draw";
@@ -97,7 +100,8 @@ export function Preview({
     area = useRef<HTMLDivElement>(null);
   const boxes = useRef<ReturnType<typeof draw>>([]);
   const [ratio, setRatio] = useState(1),
-    [space, setSpace] = useState([0, 0]);
+    [space, setSpace] = useState([0, 0]),
+    [guides, setGuides] = useState(noLines);
   const s = db.settings,
     v = project().visual;
   const [w, h] = db.edit ? frameSize() : sizes[s.aspect];
@@ -282,18 +286,18 @@ export function Preview({
             if (!item) return;
             ui.selected = item.id;
             render();
-            const { x, y } = item,
-              el = e.currentTarget;
-            el.setPointerCapture(e.pointerId);
-            el.onpointermove = (m) => {
-              if (el.hasPointerCapture(m.pointerId))
-                change(() => {
-                  item.x = clamp(x + (m.clientX - e.clientX) / scale / w);
-                  item.y = clamp(y + (m.clientY - e.clientY) / scale / h);
-                }, "drag");
-            };
+            dragItem(
+              e.currentTarget,
+              e,
+              item,
+              boxes.current,
+              [w, h],
+              scale,
+              setGuides,
+            );
           }}
         />
+        {ui.placing && <SnapGuides lines={guides} />}
         {db.edit &&
           !ui.placing &&
           !ui.playing &&
