@@ -9,6 +9,7 @@ import {
 import type { Value } from "./adMode";
 import { cloneTransform, fitBox, type TransformValue } from "./layerGeometry";
 import type { ItemRange } from "./itemRange";
+import type { Zoom } from "./clipZoom";
 import type { Shape } from "./shapes";
 import type { Cue } from "./subtitles";
 import { outputFps } from "./frameRate";
@@ -78,6 +79,8 @@ export type Clip = {
   /** 映像と音声のフェード（タイムラインの秒）。 */
   fadeIn?: number;
   fadeOut?: number;
+  /** 映像の一部を拡大する区間。 */
+  zooms?: Zoom[];
   id: string;
   take: string;
   start: number;
@@ -90,6 +93,7 @@ export type Clip = {
 export const copyClip = (c: Clip, values: Partial<Clip>): Clip => ({
   ...c,
   transform: cloneTransform(c.transform),
+  zooms: c.zooms?.map((z) => ({ ...z })),
   ...values,
 });
 const initial = {

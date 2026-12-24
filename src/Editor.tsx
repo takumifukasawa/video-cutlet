@@ -35,6 +35,7 @@ import {
 } from "./ImportIssues";
 import { FadeFields, FadeMarks } from "./FadeFields";
 import { ExportRangeFields, ExportRangeMarks } from "./ExportRangeFields";
+import { ZoomFields, ZoomMarks } from "./ZoomFields";
 import { FrameSize } from "./FrameSize";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
@@ -357,6 +358,9 @@ export function Editor() {
           />
         </Panel>
       )}
+      {c && !c.locked && !take(c.take).audioOnly && (
+        <ZoomFields key={"zoom-" + c.id} c={c} />
+      )}
       <Export />
       <Sound />
       <Visual />
@@ -575,6 +579,7 @@ export function Tracks() {
                     />
                   )}
                   <FadeMarks c={c} zoom={z} />
+                  <ZoomMarks c={c} zoom={z} />
                   <span>
                     {info.audioOnly ? "♫ " : ""}
                     {info.name}　×{c.speed}　{length(c).toFixed(2)}s

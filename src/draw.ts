@@ -7,6 +7,7 @@ import {
   clamp,
 } from "./model";
 import { cloneTransform, type TransformValue } from "./layerGeometry";
+import { inView, type View } from "./clipZoom";
 import { drawShape, shapeSize } from "./shapes";
 import { wrap } from "./subtitles";
 import { unit } from "./resize";
@@ -50,6 +51,8 @@ export type LayerFrame = {
   opacity: number;
   /** フェードによる濃さ。影にもかける。 */
   fade?: number;
+  /** 寄っているときに見えている範囲。 */
+  view?: View;
   transform: TransformValue;
   points: Point[];
   time: number;
@@ -118,7 +121,21 @@ function drawLayer(
   }
   g.clip(shape);
   g.globalAlpha = layer.opacity * (layer.fade ?? 1);
-  g.drawImage(layer.source, left, top, fw, fh);
+  const { view } = layer;
+  if (view) {
+    // 枠に余白があっても、拡大した映像をはみ出させない。
+    g.beginPath();
+    g.rect(left, top, fw, fh);
+    g.clip();
+    const [x0, y0] = inView(view, 0, 0);
+    g.drawImage(
+      layer.source,
+      left + x0 * fw,
+      top + y0 * fh,
+      fw * view.k,
+      fh * view.k,
+    );
+  } else g.drawImage(layer.source, left, top, fw, fh);
   g.restore();
 }
 export function draw(
@@ -233,13 +250,21 @@ export function draw(
   let n = points.length - 1;
   while (n >= 0 && points[n].t > time) n--;
   const point = points[n];
-  if (hand.show && point && !placing) {
+  const seen = point && inView(front.view, point.x, point.y);
+  // 寄って見えなくなった位置には、手を出さない。
+  if (
+    hand.show &&
+    point &&
+    !placing &&
+    (!front.view || seen!.every((n) => n >= 0 && n <= 1))
+  ) {
     const size = hand.size * u,
       { zoom } = front.transform,
       { cx, cy, angle, left, top, fw, fh } = place(front, [W, H]);
     function pos(p: Point) {
-      const dx = (left + p.x * fw - cx) * zoom,
-        dy = (top + p.y * fh - cy) * zoom;
+      const [x, y] = inView(front.view, p.x, p.y),
+        dx = (left + x * fw - cx) * zoom,
+        dy = (top + y * fh - cy) * zoom;
       return [
         cx + dx * Math.cos(angle) - dy * Math.sin(angle) + hand.dx * size,
         cy + dx * Math.sin(angle) + dy * Math.cos(angle) + hand.dy * size,

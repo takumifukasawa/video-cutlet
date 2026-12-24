@@ -2,6 +2,7 @@ import { clipVideos } from "./clipVideos";
 import { upcoming } from "./upcoming";
 import { LayerTransform } from "./LayerTransform";
 import { dragItem } from "./itemDrag";
+import { viewAt } from "./clipZoom";
 import { fadeAt } from "./clipFades";
 import { shownItems } from "./subtitles";
 import { SnapGuides } from "./SnapGuides";
@@ -406,6 +407,7 @@ function playback(
           time,
           opacity: c.opacity,
           fade,
+          view: viewAt(c, time),
           transform: c.transform,
         });
     }

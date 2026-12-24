@@ -10,6 +10,7 @@ import {
 } from "mediabunny";
 import { audioCodec, encodeAudio, videoSource } from "./encode";
 import { exportFrames, sliceSound } from "./exportRange";
+import { viewAt } from "./clipZoom";
 import { fadeAt } from "./clipFades";
 import { scheduleVolume } from "./edgeFades";
 import { exportFile } from "./exportFile";
@@ -355,6 +356,7 @@ export async function exportMovie(
             source,
             opacity: c.opacity,
             fade: fadeAt(c, t),
+            view: viewAt(c, time),
             transform: c.transform,
           });
       }
