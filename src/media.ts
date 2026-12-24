@@ -11,7 +11,7 @@ import {
 import { audioCodec, encodeAudio, videoSource } from "./encode";
 import { scheduleVolume } from "./edgeFades";
 import { exportFile } from "./exportFile";
-import { itemsAt } from "./itemRange";
+import { shownItems } from "./subtitles";
 import { inspectMedia } from "./importChecks";
 import { canvas, draw, prepare } from "./draw";
 import { type Tap } from "./adMode";
@@ -341,7 +341,7 @@ export async function exportMovie(
       draw(
         out,
         frames,
-        { ...visual, items: itemsAt(visual.items, t) },
+        { ...visual, items: shownItems(visual.items, t) },
         t,
         scale,
       );

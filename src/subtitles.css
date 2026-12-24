@@ -1,0 +1,34 @@
+.cues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.cues li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 2px;
+}
+.cues li.selected {
+  background: var(--clip);
+  border-radius: var(--radius-control);
+}
+.cues button {
+  flex: none;
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+.cues textarea {
+  flex: 1;
+}
+.item-bar.cue {
+  padding: 0 6px;
+}
+.item-bar.cue.chosen {
+  background: var(--clip);
+}
+.item-bar.cue i {
+  width: min(6px, 25%);
+}

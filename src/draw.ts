@@ -8,6 +8,7 @@ import {
 } from "./model";
 import { cloneTransform, type TransformValue } from "./layerGeometry";
 import { drawShape } from "./shapes";
+import { wrap } from "./subtitles";
 import { unit } from "./resize";
 import { base } from "./storage";
 const images = new Map<string, HTMLImageElement>();
@@ -27,7 +28,10 @@ export async function prepare(v: Visual) {
     ...v.items.map((i) =>
       i.asset
         ? image(asset(i.asset)).decode()
-        : document.fonts.load(font(i), i.text),
+        : document.fonts.load(
+            font(i),
+            i.cues ? i.cues.map((c) => c.text).join("") : i.text,
+          ),
     ),
   ]);
 }
@@ -137,12 +141,16 @@ export function draw(
   }
   const boxes: Box[] = [];
   for (const i of v.items) {
+    // 録画画面では、字幕の時刻が決まらないため出さない。
+    if (i.cues && !i.text) continue;
     if (!i.visible || (!placing && i.anim === "点滅" && t % 1 >= 0.65))
       continue;
     g.save();
     g.font = font(i, u);
     const size = i.size * u,
-      lines = i.text.split("\n"),
+      lines = i.cues
+        ? wrap(i.text, W * 0.92, (s) => g.measureText(s).width)
+        : i.text.split("\n"),
       im = i.asset ? image(asset(i.asset)) : null;
     const width = im
         ? W * i.width

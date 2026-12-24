@@ -3,6 +3,7 @@ import { TransformFields } from "./TransformFields";
 import { Panel, field, Upload } from "./Controls";
 import { ItemRangeFields } from "./ItemRangeFields";
 import { ShapeFields } from "./ShapeFields";
+import { SubtitleFields, SubtitleUpload } from "./SubtitleFields";
 import { newShape } from "./shapes";
 import {
   change,
@@ -26,10 +27,14 @@ function Layer({ i }: { i: Item }) {
         <ShapeFields i={i} shape={i.shape} />
       ) : (
         <>
-          <textarea
-            value={i.text}
-            onChange={(e) => change(() => (i.text = e.target.value), "text")}
-          />
+          {i.cues ? (
+            <SubtitleFields i={i} cues={i.cues} />
+          ) : (
+            <textarea
+              value={i.text}
+              onChange={(e) => change(() => (i.text = e.target.value), "text")}
+            />
+          )}
           {f.select(
             "font",
             translate("フォント", "Font"),
@@ -73,7 +78,7 @@ function Layer({ i }: { i: Item }) {
           ? ["None", "Pop", "Bounce", "Wobble", "Blink"]
           : undefined,
       )}
-      {db.edit && <ItemRangeFields i={i} />}
+      {db.edit && !i.cues && <ItemRangeFields i={i} />}
     </>
   );
 }
@@ -130,6 +135,7 @@ export function Visual() {
             label={translate("＋ 画像", "＋ Image")}
             done={(id, n) => append(item(id, n))}
           />
+          {db.edit && <SubtitleUpload />}
           <button
             className={ui.placing ? "on" : ""}
             onClick={() => {
@@ -147,6 +153,7 @@ export function Visual() {
               className={"grow " + (selected === i ? "on" : "")}
               onClick={() => {
                 ui.selected = i.id;
+                ui.cue = "";
                 render();
               }}
             >

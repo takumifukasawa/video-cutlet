@@ -2,7 +2,7 @@ import { clipVideos } from "./clipVideos";
 import { upcoming } from "./upcoming";
 import { LayerTransform } from "./LayerTransform";
 import { dragItem } from "./itemDrag";
-import { itemsAt } from "./itemRange";
+import { shownItems } from "./subtitles";
 import { SnapGuides } from "./SnapGuides";
 import { noLines } from "./transformSnap";
 import { translate } from "./preferences";
@@ -427,7 +427,7 @@ function playback(
       }
     }
     // 終わりで止めたときは、最後のコマを出す。
-    const items = itemsAt(p.visual.items, Math.min(ui.time, d - 1e-8));
+    const items = shownItems(p.visual.items, Math.min(ui.time, d - 1e-8));
     boxes(
       draw(
         out,
