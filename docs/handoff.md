@@ -4,7 +4,11 @@
 
 ## 現在地
 
-プロジェクトの一覧・作成・切り替えと、`project.json` の version と移行を `takumifukasawa/project-management` で実装した。[決定 0011](decisions/0011-projects.md) と `projects.spec.ts`、`migrate.spec.ts` を参照。ランチャーの「プロジェクト一覧」は未確認。
+次の作業は動画レイヤーごとの変形。2026-12-24 に利用者が範囲と先行着手を承認した。コードは未着手で、ブランチも切っていない。
+
+プロジェクトの一覧・作成・切り替えと、`project.json` の version と移行は main に取り込み済み。[決定 0011](decisions/0011-projects.md) と `projects.spec.ts`、`migrate.spec.ts` を参照。ランチャーの「プロジェクト一覧」は未確認。
+
+変形枠は、回転しても四隅の四角と矢印が枠の角に付く。Shift を押している間は移動・拡大縮小・回転と、配置モードの文字・画像の移動がスナップする。main に取り込み済み。[決定 0009](decisions/0009-transform-frame.md) を参照。
 
 スタジオとデザインガイドのヘッダーからロゴとアプリ名を外した。スタジオの左端は「録画」から始まる。ブラウザのタブ名は維持する。
 
@@ -23,18 +27,19 @@ vernia-ui を 0.3.6 に固定した。RGB の R が矢印キーと増減ボタ�
 | 再生ボタン | 再生・停止の両ラベルを同じグリッドに重ね、言語ごとに長い方の幅を確保。切り替えても時刻とシークバーが移動しない | src/Editor.tsx、src/style.css、studio.spec.ts |
 | レイヤー | 録画・外部 MP4・音声を個別に配置。最初の映像のサイズを保持し、重なり順を変えても出力寸法が変わらない | src/model.ts、src/media.ts、studio.spec.ts |
 | クリップの移動 | Shift ＋横ドラッグで他のクリップの両端にスナップ | [決定 0008](decisions/0008-clip-snap.md)、studio.spec.ts |
-| 動画の直接操作 | 編集の停止中に移動・等比拡大縮小・回転できる。タイムライン全体に適用 | [決定 0007](decisions/0007-transform.md) と studio.spec.ts |
-| main の変更 | 入力 UI の変更を含む | `git status --short -uall` と `git worktree list`、`git log --oneline -10` |
+| 動画の直接操作 | 編集の停止中に移動・等比拡大縮小・回転できる。タイムライン全体に適用 | [決定 0007](decisions/0007-transform.md)、[決定 0009](decisions/0009-transform-frame.md)、studio.spec.ts |
+| main の変更 | 2026-12-24 の変更は push していない。push は利用者の指示を待つ | `git status --short -uall` と `git worktree list`、`git log --oneline -10` |
 | 録画・編集 | デモの録画、1.15 倍速の書き出し、配色・言語、パネル配置、文字入力の undo / redo を Chrome で検証済み | `bash .harness/bin/harness check --full` |
 | 入力 UI | Steel と Copper に合わせて入力部品・候補一覧・スクロールバーを変更。色指定は RGB と HEX に対応 | [決定 0004](decisions/0004-controls.md) と `studio.spec.ts` |
 | UI の共通化 | [デザインガイド](http://127.0.0.1:4173/__studio/design.html) →「音声の操作を比較」で変更前と現行を比較できる。録画・編集の数値、色、スイッチに [vernia-ui を採用](decisions/0006-vernia-studio.md) | [デザインガイド](design.md) と `studio.spec.ts` の表示密度テスト |
-| agent-harness | 2.15.0 に更新済み。管理ファイルに差分なし | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
+| agent-harness | 導入済み。新しいバージョンは、commit していない変更がないときに次の session で自動で取り込まれる | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
 | 音声と起動 | 録音入力の中断時に無音が詰まる問題を修正。macOS の起動用アプリは作成済みで Finder からの動作は未確認 | [検証課題](tech-debt.md) |
 
 ## NEXT
 
-1. **拡張の計画の段階 1 を行う** [簡易動画制作ツールへの拡張](plans/active/simple-video-editor.md) を参照。スマホと PC の画面収録を 1 本ずつ利用者から受け取り、読み込みから書き出しまで測る。素材を待つ間は段階 2 の残り（名前変更・複製・削除）を進められる。
-2. **起動経路を確認する** Finder → リポジトリ直下の Video Cutlet.app →「デモ」の順に開く。初回起動と同じゲームを再度選んだ場合のサーバー再利用を確認する。
+1. **動画レイヤーごとの変形を実装する** [計画](plans/active/simple-video-editor.md) の段階 6 のうち「先行する範囲」を行う。着手時に受け入れ条件を spec に書き、main からブランチを切る。
+2. **拡張の計画の段階 1 を行う** [簡易動画制作ツールへの拡張](plans/active/simple-video-editor.md) を参照。スマホと PC の画面収録を 1 本ずつ利用者から受け取り、読み込みから書き出しまで測る。素材を待つ間は段階 2 の残り（名前変更・複製・削除）を進められる。
+3. **起動経路を確認する** Finder → リポジトリ直下の Video Cutlet.app →「デモ」の順に開く。ダイアログの「プロジェクト一覧」でブラウザに一覧が出ることも確認する。初回起動と同じゲームを再度選んだ場合のサーバー再利用を確認する。
 
 ## 未確定事項
 
