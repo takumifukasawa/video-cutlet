@@ -32,6 +32,7 @@ import {
   notice,
 } from "./model";
 import { base, file, save } from "./storage";
+import { takeAudio } from "./takeAudio";
 export async function encoder(
   el: HTMLCanvasElement,
   fps: number,
@@ -233,35 +234,44 @@ export function gain(b: Project["bgm"], t: number, d: number) {
 }
 async function mix(p: Project, d: number) {
   const ctx = new OfflineAudioContext(2, Math.ceil(d * 48000), 48000);
-  const buffers = new Map<string, AudioBuffer>();
-  async function source(url: string) {
-    if (!buffers.has(url))
-      buffers.set(
-        url,
-        await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()),
-      );
-    const src = ctx.createBufferSource();
-    src.buffer = buffers.get(url)!;
-    return src;
-  }
-
   const volume = ctx.createGain();
   volume.gain.value = p.gameVolume;
   volume.connect(ctx.destination);
-  for (const c of p.clips) {
-    if (c.muted || take(c.take).silent || !c.volume) continue;
-    const src = await source(file(movie(c.take)));
+  const heard = p.clips.filter(
+      (c) => !c.muted && !take(c.take).silent && c.volume,
+    ),
+    sounds = new Map<string, Awaited<ReturnType<typeof takeAudio>>>();
+  for (const c of heard) {
+    if (!sounds.has(c.take)) {
+      const same = heard.filter((other) => other.take === c.take);
+      sounds.set(
+        c.take,
+        await takeAudio(
+          ctx,
+          await (await fetch(file(movie(c.take)))).blob(),
+          Math.min(...same.map((other) => other.start)),
+          Math.max(...same.map((other) => other.end)),
+        ),
+      );
+    }
+    const sound = sounds.get(c.take);
+    if (!sound) continue;
+    const src = ctx.createBufferSource();
+    src.buffer = sound.buffer;
     src.playbackRate.value = c.speed;
     const g = ctx.createGain();
     g.gain.value = c.volume;
     src.connect(g).connect(take(c.take).audioOnly ? ctx.destination : volume);
-    src.start(c.at, c.start);
+    src.start(c.at, c.start - sound.start);
     src.stop(c.at + length(c));
   }
   const b = p.bgm;
   if (b.asset) {
-    const src = await source(asset(b.asset)),
+    const src = ctx.createBufferSource(),
       g = ctx.createGain();
+    src.buffer = await ctx.decodeAudioData(
+      await (await fetch(asset(b.asset))).arrayBuffer(),
+    );
     src.loop = b.loop;
     src.connect(g).connect(ctx.destination);
     const peak =

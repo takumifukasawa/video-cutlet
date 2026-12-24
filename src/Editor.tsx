@@ -39,7 +39,7 @@ export function Library() {
           type="file"
           multiple
           hidden
-          accept="video/mp4,audio/*"
+          accept="video/mp4,video/quicktime,video/webm,.mov,.mkv,audio/*"
           onChange={async (e) => {
             const files = Array.from(e.target.files ?? []);
             e.target.value = "";
