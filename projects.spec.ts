@@ -12,9 +12,10 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ports } from "./testPorts";
 
 // 引数なしの起動を調べるため、共有のサーバーとは別に立てる。dist は build 済みのものを使う。
-const port = 4310,
+const port = ports.projects,
   origin = "http://127.0.0.1:" + port,
   studio = origin + "/__studio/";
 let root = "",

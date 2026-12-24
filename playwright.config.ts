@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
-const baseURL = "http://127.0.0.1:4298/__studio/";
+import { ports } from "./testPorts";
+const game = `http://127.0.0.1:${ports.game}`,
+  baseURL = `http://127.0.0.1:${ports.studio}/__studio/`;
 export default defineConfig({
   timeout: 90000,
   use: {
@@ -12,13 +14,12 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "npx vite demo --host 127.0.0.1 --port 4297 --strictPort",
-      url: "http://127.0.0.1:4297/",
+      command: `npx vite demo --host 127.0.0.1 --port ${ports.game} --strictPort`,
+      url: game + "/",
     },
     {
       env: { CUTLET_PROJECTS: "projects/.test/" + Date.now() },
-      command:
-        "node server.mjs --game http://127.0.0.1:4297 --port 4298 --project test",
+      command: `node server.mjs --game ${game} --port ${ports.studio} --project test`,
       url: baseURL,
     },
   ],
