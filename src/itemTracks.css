@@ -31,7 +31,7 @@
 .item-bar i {
   position: absolute;
   left: 0;
-  width: 8px;
+  width: min(8px, 25%);
   height: 100%;
   background: color-mix(in srgb, var(--accent) 35%, transparent);
   cursor: ew-resize;

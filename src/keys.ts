@@ -40,8 +40,15 @@ export function split() {
     return;
   change(() => {
     const { c, time } = hit,
-      r = copyClip(c, { at: ui.time, start: time, id: uid() });
+      r = copyClip(c, {
+        at: ui.time,
+        start: time,
+        id: uid(),
+        fadeIn: undefined,
+      });
     c.end = time;
+    // 切った所にはフェードを残さない。
+    c.fadeOut = undefined;
     project().clips.splice(project().clips.indexOf(c) + 1, 0, r);
     ui.clip = r.id;
   });

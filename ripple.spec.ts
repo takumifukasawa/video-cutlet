@@ -104,3 +104,39 @@ test("選んだクリップを削除して詰め、1 回で元に戻せる", asy
   await page.getByRole("button", { name: "削除して詰める" }).click();
   await expect(clips).toHaveCount(2);
 });
+
+test("短いクリップでも、中央をつかんで動かせる", async ({ page }) => {
+  await page.goto("./projects.html");
+  const id = await page.evaluate(async () => {
+    const response = await fetch("projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "短いクリップ" }),
+    });
+    return ((await response.json()) as { id: string }).id;
+  });
+  await page.goto("./?project=" + encodeURIComponent(id));
+  await page
+    .locator(".library input[type=file]")
+    .setInputFiles("fixtures/time-gray.mp4");
+  await page.getByText("＋ タイムラインに追加").click();
+  const clip = page.locator(".clip");
+  await expect(clip).toHaveCount(1);
+  // 1 秒 60px。右端を左へ動かし、12px まで短くする。
+  const long = (await clip.boundingBox())!;
+  await page.mouse.move(long.x + long.width - 5, long.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(long.x + 100, long.y + 10);
+  await page.mouse.move(long.x + 7, long.y + 10);
+  await page.mouse.up();
+  const short = (await clip.boundingBox())!;
+  expect(short.width).toBeLessThan(16);
+  await page.mouse.move(short.x + short.width / 2, short.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(short.x + 40, short.y + 10);
+  await page.mouse.move(short.x + short.width / 2 + 60, short.y + 10);
+  await page.mouse.up();
+  const moved = (await clip.boundingBox())!;
+  expect(moved.x - short.x).toBeCloseTo(60, 0);
+  expect(moved.width).toBeCloseTo(short.width, 0);
+});

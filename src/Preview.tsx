@@ -2,6 +2,7 @@ import { clipVideos } from "./clipVideos";
 import { upcoming } from "./upcoming";
 import { LayerTransform } from "./LayerTransform";
 import { dragItem } from "./itemDrag";
+import { fadeAt } from "./clipFades";
 import { shownItems } from "./subtitles";
 import { SnapGuides } from "./SnapGuides";
 import { noLines } from "./transformSnap";
@@ -391,11 +392,12 @@ function playback(
     for (const layer of active) {
       const { c, time } = layer,
         info = take(c.take),
+        fade = fadeAt(c, ui.time),
         // 書き出しで使えない音声は、プレビューでも鳴らさない。
         volume =
           c.muted || info.silent
             ? 0
-            : c.volume * (info.audioOnly ? 1 : p.gameVolume),
+            : c.volume * fade * (info.audioOnly ? 1 : p.gameVolume),
         source = videos.sync(layer, volume, ui.playing, now);
       if (source && !c.hidden && !info.audioOnly && c.opacity)
         frames.push({
@@ -403,6 +405,7 @@ function playback(
           source,
           time,
           opacity: c.opacity,
+          fade,
           transform: c.transform,
         });
     }

@@ -33,6 +33,7 @@ import {
   ImportFailures,
   LostAudio,
 } from "./ImportIssues";
+import { FadeFields, FadeMarks } from "./FadeFields";
 import { FrameSize } from "./FrameSize";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
@@ -315,6 +316,7 @@ function Speed({ c }: { c: Clip }) {
       {field(c).range("volume", translate("音量", "Volume"))}
       {!take(c.take).audioOnly &&
         field(c).range("opacity", translate("不透明度", "Opacity"))}
+      <FadeFields c={c} />
       <RangeField
         key={c.id}
         label={translate("再生速度", "Speed")}
@@ -570,6 +572,7 @@ export function Tracks() {
                       gutter={gutter}
                     />
                   )}
+                  <FadeMarks c={c} zoom={z} />
                   <span>
                     {info.audioOnly ? "♫ " : ""}
                     {info.name}　×{c.speed}　{length(c).toFixed(2)}s

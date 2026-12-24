@@ -48,6 +48,8 @@ export type LayerFrame = {
   width: number;
   height: number;
   opacity: number;
+  /** フェードによる濃さ。影にもかける。 */
+  fade?: number;
   transform: TransformValue;
   points: Point[];
   time: number;
@@ -106,6 +108,7 @@ function drawLayer(
       g.clip(outside, "evenodd");
       g.globalAlpha = layer.opacity;
     }
+    g.globalAlpha *= layer.fade ?? 1;
     g.shadowColor = "#000a";
     g.shadowBlur = 40 * u * scale;
     g.shadowOffsetY = 16 * u * scale;
@@ -114,7 +117,7 @@ function drawLayer(
     g.restore();
   }
   g.clip(shape);
-  g.globalAlpha = layer.opacity;
+  g.globalAlpha = layer.opacity * (layer.fade ?? 1);
   g.drawImage(layer.source, left, top, fw, fh);
   g.restore();
 }

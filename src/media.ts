@@ -9,6 +9,7 @@ import {
   CanvasSink,
 } from "mediabunny";
 import { audioCodec, encodeAudio, videoSource } from "./encode";
+import { fadeAt } from "./clipFades";
 import { scheduleVolume } from "./edgeFades";
 import { exportFile } from "./exportFile";
 import { shownItems } from "./subtitles";
@@ -335,6 +336,7 @@ export async function exportMovie(
             time,
             source,
             opacity: c.opacity,
+            fade: fadeAt(c, t),
             transform: c.transform,
           });
       }

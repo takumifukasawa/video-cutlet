@@ -378,7 +378,8 @@ footer {
 .clip i {
   position: absolute;
   left: 0;
-  width: 8px;
+  /* 短いクリップでも、中央の半分は移動に使えるように残す。 */
+  width: min(8px, 25%);
   height: 100%;
   background: color-mix(in srgb, var(--accent) 55%, transparent);
   cursor: ew-resize;

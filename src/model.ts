@@ -75,6 +75,9 @@ export type Clip = {
   locked?: boolean;
   volume: number;
   opacity: number;
+  /** 映像と音声のフェード（タイムラインの秒）。 */
+  fadeIn?: number;
+  fadeOut?: number;
   id: string;
   take: string;
   start: number;
