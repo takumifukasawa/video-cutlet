@@ -10,7 +10,6 @@ import {
   clamp,
   config,
   db,
-  fitTake,
   notice,
   persist,
   project,
@@ -37,7 +36,7 @@ import { group } from "./selection";
 import { NarrationButton } from "./NarrationButton";
 import { FrameSize } from "./FrameSize";
 import { exportMovie, importMedia } from "./media";
-import { TransformFields } from "./TransformFields";
+import { ClipTransformFields } from "./CropFields";
 import { Visual } from "./Visual";
 import { TimelineRows } from "./TimelineRows";
 import { timelineDrag } from "./timelineDrag";
@@ -349,13 +348,7 @@ export function Editor() {
       <Lines />
       {c && !c.locked && <Speed key={c.id} c={c} />}
       {c && !c.locked && !take(c.take).audioOnly && (
-        <Panel title={translate("変形", "Transform")}>
-          <TransformFields
-            key={c.id}
-            value={c.transform}
-            full={fitTake(take(c.take))}
-          />
-        </Panel>
+        <ClipTransformFields key={"transform-" + c.id} c={c} />
       )}
       {c && !c.locked && !take(c.take).audioOnly && (
         <ZoomFields key={"zoom-" + c.id} c={c} />

@@ -359,6 +359,8 @@ export async function exportMovie(
             fade: fadeAt(c, t),
             view: viewAt(c, time),
             transform: c.transform,
+            crop: c.crop,
+            backdrop: c.backdrop,
           });
       }
       draw(

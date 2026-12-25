@@ -1,0 +1,13 @@
+.shape-handles {
+  position: absolute;
+}
+.shape-handles i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  translate: -50% -50%;
+  background: var(--transform-paper);
+  border: 1px solid var(--transform-line);
+  cursor: nwse-resize;
+  touch-action: none;
+}

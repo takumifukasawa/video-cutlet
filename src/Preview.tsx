@@ -1,3 +1,6 @@
+import { fromKept } from "./crop";
+import { frameValue } from "./CropFields";
+import { ShapeHandles } from "./ShapeHandles";
 import { clipVideos } from "./clipVideos";
 import { upcoming } from "./upcoming";
 import { LayerTransform } from "./LayerTransform";
@@ -107,6 +110,8 @@ export function Preview({
     [guides, setGuides] = useState(noLines);
   const s = db.settings,
     v = project().visual;
+  /** 配置モードで大きさを変えられるもの。 */
+  const marked = v.items.find((i) => i.id === ui.selected);
   const [w, h] = db.edit ? frameSize() : sizes[s.aspect];
   const scale = space[0]
     ? Math.min((space[0] - 48) / w, (space[1] - 48) / h)
@@ -302,6 +307,17 @@ export function Preview({
           }}
         />
         {ui.placing && <SnapGuides lines={guides} />}
+        {ui.placing && marked?.shape && marked.visible && (
+          <ShapeHandles
+            i={marked}
+            size={[w, h]}
+            scale={scale}
+            label={translate(
+              "ドラッグで大きさを変更",
+              "Drag to change the size",
+            )}
+          />
+        )}
         {db.edit && !ui.placing && !ui.playing && !ui.busy && (
           <LayerTransform
             key={active().id}
@@ -313,7 +329,7 @@ export function Preview({
                   c.opacity > 0 &&
                   !take(c.take).audioOnly,
               )
-              .map(({ c }) => ({ id: c.id, value: c.transform }))}
+              .map(({ c }) => ({ id: c.id, value: frameValue(c) }))}
             selected={ui.clip}
             onSelect={(id) => {
               ui.clip = id;
@@ -331,7 +347,7 @@ export function Preview({
             onChange={(id, next) =>
               change(() => {
                 const c = project().clips.find((c) => c.id === id);
-                if (c) c.transform = next;
+                if (c) c.transform = fromKept(next, c.crop, [w, h]);
               }, "video-transform-" + id)
             }
           />
@@ -412,6 +428,8 @@ function playback(
           // 配置モードでは、置く場所を寄る前の映像で決める。
           view: ui.placing ? undefined : viewAt(c, time),
           transform: c.transform,
+          crop: c.crop,
+          backdrop: c.backdrop,
         });
     }
     // 動画が動き出すまで時計を進めない。遅れたまま進めると、シークを繰り返す。

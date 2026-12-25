@@ -1,4 +1,5 @@
 import { inView, type View } from "./clipZoom";
+import { kept, type Crop } from "./crop";
 
 type Placed = {
   /** 変形の中心、傾き（ラジアン）、倍率。 */
@@ -12,7 +13,13 @@ type Placed = {
   fw: number;
   fh: number;
   view?: View;
+  crop?: Crop;
 };
+/** 映像の中の位置が、切り取った後に残る範囲にあるか。 */
+export function inside(crop: Crop | undefined, [x, y]: number[]) {
+  const k = kept(crop);
+  return x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h;
+}
 /** 画面の位置を、映像の中の位置（0〜1）に直す。 */
 function toMovie(l: Placed, x: number, y: number) {
   const dx = (x - l.cx) / l.zoom,
@@ -38,7 +45,7 @@ function toCanvas(l: Placed, x: number, y: number) {
  */
 export function followZoom(layers: Placed[], x: number, y: number) {
   const under =
-    layers.find((l) => toMovie(l, x, y).every((n) => n >= 0 && n <= 1)) ??
+    layers.find((l) => inside(l.crop, toMovie(l, x, y))) ??
     layers.find((l) => l.view);
   if (!under?.view) return { x, y, k: 1 };
   const [px, py] = toMovie(under, x, y),

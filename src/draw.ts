@@ -7,8 +7,10 @@ import {
   clamp,
 } from "./model";
 import { cloneTransform, type TransformValue } from "./layerGeometry";
+import { drawBackdrop } from "./backdrop";
+import { kept, type Crop } from "./crop";
 import { inView, type View } from "./clipZoom";
-import { followZoom } from "./mosaicFollow";
+import { followZoom, inside } from "./mosaicFollow";
 import { drawShape, isPinned, shapeSize, TAP } from "./shapes";
 import { wrap } from "./subtitles";
 import { unit } from "./resize";
@@ -55,6 +57,9 @@ export type LayerFrame = {
   fade?: number;
   /** 寄っているときに見えている範囲。 */
   view?: View;
+  crop?: Crop;
+  /** 余白を映像のぼかしで埋める。 */
+  backdrop?: boolean;
   transform: TransformValue;
   points: Point[];
   time: number;
@@ -81,8 +86,8 @@ function place(layer: LayerFrame, [W, H]: [number, number]) {
   };
 }
 const sameTransform = (a: LayerFrame, b: LayerFrame) =>
-  JSON.stringify(cloneTransform(a.transform)) ===
-  JSON.stringify(cloneTransform(b.transform));
+  JSON.stringify([cloneTransform(a.transform), kept(a.crop)]) ===
+  JSON.stringify([cloneTransform(b.transform), kept(b.crop)]);
 /** 角丸・影・切り抜きはレイヤーごとにかける。below は奥にあるレイヤー。 */
 function drawLayer(
   g: CanvasRenderingContext2D,
@@ -94,14 +99,33 @@ function drawLayer(
 ) {
   const { x, y, w, h, cx, cy, angle, left, top, fw, fh } = place(layer, size),
     { zoom } = layer.transform,
-    u = unit(...size);
+    u = unit(...size),
+    alpha = layer.opacity * (layer.fade ?? 1),
+    area = kept(layer.crop);
+  if (layer.backdrop)
+    drawBackdrop(
+      g,
+      layer.source,
+      [layer.width, layer.height],
+      layer.crop,
+      size,
+      alpha,
+    );
   g.save();
   g.translate(cx, cy);
   g.rotate(angle);
   g.scale(zoom, zoom);
   g.translate(-cx, -cy);
   const shape = new Path2D();
-  shape.roundRect(x, y, w, h, v.radius * u);
+  if (layer.crop)
+    shape.roundRect(
+      left + area.x * fw,
+      top + area.y * fh,
+      area.w * fw,
+      area.h * fh,
+      v.radius * u,
+    );
+  else shape.roundRect(x, y, w, h, v.radius * u);
   // 同じ枠に重ねたレイヤーの影は 1 回だけ描く。
   if (v.shadow && !below.some((other) => sameTransform(layer, other))) {
     g.save();
@@ -122,7 +146,7 @@ function drawLayer(
     g.restore();
   }
   g.clip(shape);
-  g.globalAlpha = layer.opacity * (layer.fade ?? 1);
+  g.globalAlpha = alpha;
   const { view } = layer;
   if (view) {
     // 枠に余白があっても、拡大した映像をはみ出させない。
@@ -163,6 +187,7 @@ export function draw(
       ...place(f, [W, H]),
       zoom: f.transform.zoom,
       view: f.view,
+      crop: f.crop,
     }));
   /** 行の番号。大きいほど奥にある。 */
   const depth = (row: string | undefined, other: number) => {
@@ -284,7 +309,7 @@ export function draw(
     hand.show &&
     point &&
     !placing &&
-    (!front.view || seen!.every((n) => n >= 0 && n <= 1))
+    ((!front.view && !front.crop) || inside(front.crop, seen!))
   ) {
     const size = hand.size * u,
       { zoom } = front.transform,

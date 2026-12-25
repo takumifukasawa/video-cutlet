@@ -9,6 +9,7 @@ import {
 import type { Value } from "./adMode";
 import { cloneTransform, fitBox, type TransformValue } from "./layerGeometry";
 import type { ItemRange } from "./itemRange";
+import type { Crop } from "./crop";
 import type { Zoom } from "./clipZoom";
 import type { Shape } from "./shapes";
 import type { Cue } from "./subtitles";
@@ -91,12 +92,17 @@ export type Clip = {
   speed: number;
   /** 動画の位置・倍率・回転。visual の同名の値は録画画面だけで使う。 */
   transform: TransformValue;
+  /** 映像の切り取り。無ければ全体を出す。 */
+  crop?: Crop;
+  /** 余白を、同じ映像のぼかしで埋める。 */
+  backdrop?: boolean;
 };
 /** 操作を分けるため、変形の値を共有しない写しを作る。 */
 export const copyClip = (c: Clip, values: Partial<Clip>): Clip => ({
   ...c,
   transform: cloneTransform(c.transform),
   zooms: c.zooms?.map((z) => ({ ...z })),
+  crop: c.crop && { ...c.crop },
   ...values,
 });
 const initial = {

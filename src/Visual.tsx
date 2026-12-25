@@ -101,7 +101,12 @@ export function Visual() {
     <>
       <Panel title={translate("画面", "Canvas")}>
         {f.color("bg", translate("背景色", "Background"))}
-        {!db.edit && <TransformFields value={v} full={fullFrame} />}
+        {!db.edit && (
+          <TransformFields
+            value={v}
+            full={{ game: fullFrame, zoom: 1, rotation: 0 }}
+          />
+        )}
         {f.range(
           "radius",
           translate("角の丸み", "Corner radius"),
