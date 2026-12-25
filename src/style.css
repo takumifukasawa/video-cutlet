@@ -332,6 +332,7 @@ footer {
   background: transparent;
   border: none;
   padding-left: 4px;
+  cursor: grab;
 }
 .layer-row.selected .layer-label {
   background: var(--clip);

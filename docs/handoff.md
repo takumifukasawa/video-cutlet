@@ -20,7 +20,7 @@ vernia-ui を 0.3.6 に固定した。RGB の R が矢印キーと増減ボタ�
 
 入力 UI とデザインガイドの変更は `c48aa8b` まで main に取り込み済み。`takumifukasawa/custom-ui-overhaul` の worktree に未 commit の変更はなく、同じ変更を再度 merge する必要はない。新しい clone では `npm ci` と `harness install` で依存と配布物を復元する。
 
-レイヤー編集と動画の直接操作を統合。変形は動画レイヤーごとに持ち、音声のみの区間には操作枠を表示しない。操作は [操作ガイド](../README.md)、保存と合成の条件は [受け入れ条件](spec/video-cutlet.md) を参照。文字・画像と従来の BGM は引き続きタイムライン共通。
+レイヤー編集と動画の直接操作を統合。変形は動画レイヤーごとに持ち、音声のみの区間には操作枠を表示しない。操作は [操作ガイド](../README.md)、保存と合成の条件は [受け入れ条件](spec/video-cutlet.md) を参照。BGM は引き続きタイムライン共通。
 
 ## 状態
 
@@ -39,7 +39,7 @@ vernia-ui を 0.3.6 に固定した。RGB の R が矢印キーと増減ボタ�
 
 ## NEXT
 
-1. **拡張の計画の段階 1 を行う** [簡易動画制作ツールへの拡張](plans/active/simple-video-editor.md) を参照。模擬素材では測定済み（計画の「段階 1 の測定」）。実機の画面収録を 1 本ずつ利用者から受け取り、音ずれを含めて確かめる。512MB の上限は解消し、10 分・1.8GB の模擬素材で確認した（[決定 0014](decisions/0014-large-media.md)）。10 分という目標は仮のもので、利用者の確認を待つ。実験と測定には短い動画（10〜60 秒程度）を使う。プレビューの切れ目で映像が消える問題と、再生開始時の点滅も直した（`src/clipVideos.ts`）。同日に、削除して詰める操作、切れ目の音声フェード、読み込み時の検査（[決定 0015](decisions/0015-import-checks.md)）、全体表示と波形（[決定 0016](decisions/0016-timeline-view.md)）を実装した。段階 2 の残り（画面サイズ、寸法の単位）も実装した（[決定 0017](decisions/0017-frame-size.md)）。段階 5 の表示区間と図形も実装した（[決定 0018](decisions/0018-item-range.md)）。字幕（SRT）も実装した（[決定 0019](decisions/0019-subtitles.md)）。クリップごとのフェードも実装した（[決定 0020](decisions/0020-clip-fades.md)）。書き出す範囲も指定できる（[決定 0021](decisions/0021-export-range.md)）。モザイク・矢印・線も実装した（[決定 0022](decisions/0022-mosaic-arrows.md)）。寄りも実装した（[決定 0023](decisions/0023-clip-zoom.md)）。複数選択も実装した（[決定 0024](decisions/0024-multi-select.md)）。ナレーション録音とタップ印も実装した（[決定 0025](decisions/0025-narration-tap.md)）。ここまでの作業は `takumifukasawa/narration` にあり、main には未マージ。残りは、1 行に複数クリップを置くトラック、映像と共通の重なり順、段階 6 の収める・埋める・クロップ・ぼかし。前の 2 つは保存形式とタイムラインの構造が変わるため、着手前に利用者と方針を決める。
+1. **拡張の計画の段階 1 を行う** [簡易動画制作ツールへの拡張](plans/active/simple-video-editor.md) を参照。模擬素材では測定済み（計画の「段階 1 の測定」）。実機の画面収録を 1 本ずつ利用者から受け取り、音ずれを含めて確かめる。512MB の上限は解消し、10 分・1.8GB の模擬素材で確認した（[決定 0014](decisions/0014-large-media.md)）。10 分という目標は仮のもので、利用者の確認を待つ。実験と測定には短い動画（10〜60 秒程度）を使う。プレビューの切れ目で映像が消える問題と、再生開始時の点滅も直した（`src/clipVideos.ts`）。同日に、削除して詰める操作、切れ目の音声フェード、読み込み時の検査（[決定 0015](decisions/0015-import-checks.md)）、全体表示と波形（[決定 0016](decisions/0016-timeline-view.md)）を実装した。段階 2 の残り（画面サイズ、寸法の単位）も実装した（[決定 0017](decisions/0017-frame-size.md)）。段階 5 の表示区間と図形も実装した（[決定 0018](decisions/0018-item-range.md)）。字幕（SRT）も実装した（[決定 0019](decisions/0019-subtitles.md)）。クリップごとのフェードも実装した（[決定 0020](decisions/0020-clip-fades.md)）。書き出す範囲も指定できる（[決定 0021](decisions/0021-export-range.md)）。モザイク・矢印・線も実装した（[決定 0022](decisions/0022-mosaic-arrows.md)）。寄りも実装した（[決定 0023](decisions/0023-clip-zoom.md)）。複数選択も実装した（[決定 0024](decisions/0024-multi-select.md)）。ナレーション録音とタップ印も実装した（[決定 0025](decisions/0025-narration-tap.md)）。ここまでは main にマージ済み。続けて、1 行に複数クリップを置くトラックと、映像と共通の重なり順を実装した（[決定 0026](decisions/0026-rows.md)）。`takumifukasawa/tracks` にあり、main には未マージ。残りは、段階 6 の収める・埋める・クロップ・ぼかし・図形の大きさのドラッグ操作。
 2. **起動経路を確認する** Finder → リポジトリ直下の Video Cutlet.app →「デモ」の順に開く。ダイアログの「プロジェクト一覧」でブラウザに一覧が出ることも確認する。初回起動と同じゲームを再度選んだ場合のサーバー再利用を確認する。
 
 ## 未確定事項

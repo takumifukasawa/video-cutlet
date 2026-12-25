@@ -121,7 +121,18 @@ test("音声だけ使えない動画は、無音で読み込んで知らせ、�
   const note = page.locator(".lost-audio");
   await expect(note).toContainText("無音になります");
   await expect(page.locator(".import-failures")).toHaveCount(0);
-  // 開き直しても表示は残る。
+  // 開き直しても表示は残る。保存が終わる前に読み込み直すと、素材が消える。
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const id = new URL(location.href).searchParams.get("project")!,
+          response = await fetch(
+            `projects/${encodeURIComponent(id)}/data/project.json`,
+          );
+        return response.ok ? (await response.json()).takes.length : 0;
+      }),
+    )
+    .toBe(1);
   await page.reload();
   await expect(note).toBeVisible();
   await page.getByText("＋ タイムラインに追加").click();

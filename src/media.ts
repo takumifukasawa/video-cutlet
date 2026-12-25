@@ -352,6 +352,7 @@ export async function exportMovie(
         if (source)
           frames.push({
             ...info,
+            row: c.row,
             time,
             source,
             opacity: c.opacity,
@@ -366,6 +367,8 @@ export async function exportMovie(
         { ...visual, items: shownItems(visual.items, t) },
         t,
         scale,
+        false,
+        p.tracks,
       );
       await target.frame((n - first) / fps);
       for (const { c } of active)

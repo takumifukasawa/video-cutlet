@@ -14,6 +14,7 @@ import type { Shape } from "./shapes";
 import type { Cue } from "./subtitles";
 import { outputFps } from "./frameRate";
 import { migrate, VERSION } from "./migrate";
+import { fits, tidyRows } from "./rows";
 import { base, fail, file, load, read, save, useData } from "./storage";
 export const uid = () => crypto.randomUUID() as string;
 export const sizes = {
@@ -49,7 +50,7 @@ export const item = (asset = "", name = "") => ({
   bandAlpha: 0.6,
 });
 export type Item = ReturnType<typeof item> &
-  ItemRange & { shape?: Shape; cues?: Cue[] };
+  ItemRange & { row?: string; shape?: Shape; cues?: Cue[] };
 export type Point = { t: number; x: number; y: number; down: boolean };
 export type Take = {
   audioOnly?: boolean;
@@ -70,6 +71,8 @@ export type Take = {
   created: number;
 };
 export type Clip = {
+  /** 置いた行の ID。無ければ、変更の終わりに新しい行が作られる。 */
+  row?: string;
   at: number;
   hidden?: boolean;
   muted?: boolean;
@@ -109,6 +112,8 @@ export function timeline(name: string) {
     id: uid(),
     name,
     project: {
+      /** 行の ID。手前から並べる。クリップと、文字・画像・図形が同じ行を使える。 */
+      tracks: [] as string[],
       clips: [] as Clip[],
       frame: null as number[] | null,
       /** 書き出す範囲（秒）。無ければ全体。 */
@@ -224,11 +229,19 @@ export function add(t: Take, at = total()) {
       ? cloneTransform(p.visual)
       : { game: [...fullFrame], zoom: 1, rotation: 0 };
   if (!t.audioOnly) transform.game = fitTake(t, transform.game);
+  // 同じ種類の一番手前の行が空いていれば、そこに並べる。
+  const span: [number, number] = [at, at + t.duration],
+    front = p.clips.find((c) => !take(c.take).audioOnly === !t.audioOnly),
+    id = uid();
   p.clips.unshift({
+    row:
+      front && fits(p, front.row!, { ...front, id }, span)
+        ? front.row
+        : undefined,
     at,
     volume: 1,
     opacity: 1,
-    id: uid(),
+    id,
     take: t.id,
     start: 0,
     end: t.duration,
@@ -364,6 +377,7 @@ export function change(fn: () => void, key = "") {
   }
   const before = snapshot();
   fn();
+  tidyRows(line.project, uid);
   const after = snapshot(),
     projectChanged = before.project !== after.project,
     settingsChanged = before.settings !== after.settings;
@@ -397,8 +411,10 @@ export function change(fn: () => void, key = "") {
 export async function removeTake(id: string) {
   const path = movie(id);
   db.takes = db.takes.filter((t) => t.id !== id);
-  for (const l of db.lines)
-    l.project.clips = l.project.clips.filter((c) => c.take !== id);
+  for (const { project: p } of db.lines) {
+    p.clips = p.clips.filter((c) => c.take !== id);
+    tidyRows(p, uid);
+  }
   clearHistory();
   ui.time = 0;
   ui.playing = false;

@@ -2,6 +2,7 @@ import { preferences, translate } from "./preferences";
 import { TransformFields } from "./TransformFields";
 import { Panel, field, Upload } from "./Controls";
 import { ItemRangeFields } from "./ItemRangeFields";
+import { swapRows } from "./rows";
 import { isPinned } from "./shapes";
 import { ShapeButtons, ShapeFields } from "./ShapeFields";
 import { SubtitleFields, SubtitleUpload } from "./SubtitleFields";
@@ -84,7 +85,8 @@ function Layer({ i }: { i: Item }) {
   );
 }
 export function Visual() {
-  const v = project().visual,
+  const p = project(),
+    v = p.visual,
     f = field(v),
     h = field(v.hand),
     list = v.items,
@@ -148,13 +150,8 @@ export function Visual() {
             {[-1, 1].map((n) => (
               <button
                 key={n}
-                disabled={!list[k + n]}
-                onClick={() =>
-                  change(() => {
-                    list.splice(k, 1);
-                    list.splice(k + n, 0, i);
-                  })
-                }
+                disabled={!list[k + n] || list[k + n].row === i.row}
+                onClick={() => change(() => swapRows(p, i, list[k + n]))}
               >
                 {n < 0 ? "↑" : "↓"}
               </button>

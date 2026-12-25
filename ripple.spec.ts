@@ -91,7 +91,8 @@ test("選んだクリップを削除して詰め、1 回で元に戻せる", asy
   ];
   await expect.poll(list).toEqual(three);
 
-  await page.locator(".layer-row").nth(1).locator(".layer-name").click();
+  await expect(page.locator(".layer-row")).toHaveCount(1);
+  await clips.nth(1).click();
   await page.keyboard.press("Shift+Delete");
   await expect.poll(list).toEqual([
     [0, 0, 1],

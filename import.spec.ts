@@ -79,7 +79,7 @@ test("音声の遅れと隙間を保って書き出す", async ({ page }) => {
   await page.keyboard.press("Shift+ArrowRight");
   await page.keyboard.press("s");
   await expect(page.locator(".clip")).toHaveCount(2);
-  await page.locator(".layer-row").first().locator(".layer-name").click();
+  await page.locator(".clip").first().click();
   await page.keyboard.press("Delete");
   await expect(page.locator(".clip")).toHaveCount(1);
   near(await beeps(), [1.75, 3.25]);

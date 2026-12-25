@@ -404,6 +404,7 @@ function playback(
       if (source && !c.hidden && !info.audioOnly && c.opacity)
         frames.push({
           ...info,
+          row: c.row,
           source,
           time,
           opacity: c.opacity,
@@ -443,6 +444,7 @@ function playback(
         ui.time,
         1,
         ui.placing,
+        p.tracks,
       ),
     );
   }

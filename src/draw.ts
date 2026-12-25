@@ -46,6 +46,7 @@ export function canvas(w: number, h: number) {
 }
 type Box = { id: string; x: number; y: number; w: number; h: number };
 export type LayerFrame = {
+  row?: string;
   source: CanvasImageSource;
   width: number;
   height: number;
@@ -144,9 +145,10 @@ export function draw(
   frames: LayerFrame[],
   v: Visual,
   t: number,
-
   scale = 1,
   placing = false,
+  /** 行の ID を手前から並べたもの。無ければ、文字・画像・図形を映像の手前に描く。 */
+  rows: string[] = [],
 ) {
   const g = out.getContext("2d")!,
     W = out.width / scale,
@@ -156,17 +158,27 @@ export function draw(
   g.scale(scale, scale);
   g.fillStyle = v.bg;
   g.fillRect(0, 0, W, H);
-  for (let j = frames.length - 1; j >= 0; j--) {
-    const below = frames.slice(j + 1);
-    drawLayer(g, frames[j], v, [W, H], scale, below);
-  }
   const boxes: Box[] = [],
     placed = frames.map((f) => ({
       ...place(f, [W, H]),
       zoom: f.transform.zoom,
       view: f.view,
     }));
+  /** 行の番号。大きいほど奥にある。 */
+  const depth = (row: string | undefined, other: number) => {
+      const n = rows.indexOf(row!);
+      return n < 0 ? other : n;
+    },
+    behind = frames.map((f) => depth(f.row, Infinity));
+  /** まだ描いていない映像のうち、一番奥のもの。 */
+  let j = frames.length - 1;
+  /** n より奥にある映像を描く。 */
+  const drawBehind = (n: number) => {
+    for (; j >= 0 && behind[j] > n; j--)
+      drawLayer(g, frames[j], v, [W, H], scale, frames.slice(j + 1));
+  };
   for (const i of v.items) {
+    drawBehind(depth(i.row, -1));
     // 録画画面では、字幕の時刻が決まらないため出さない。
     if (i.cues && !i.text) continue;
     // モザイクは、動きで隠す範囲がずれたり消えたりしないようにする。
@@ -206,7 +218,7 @@ export function draw(
       g.globalAlpha = 1;
     }
     if (pinned) {
-      const to = followZoom(placed, cx, cy);
+      const to = followZoom(placed.slice(j + 1), cx, cy);
       g.translate(to.x, to.y);
       g.scale(to.k, to.k);
     } else g.translate(cx, cy);
@@ -257,6 +269,7 @@ export function draw(
     }
     g.restore();
   }
+  drawBehind(-1);
   // 手は一番手前のレイヤーの操作を示し、そのレイヤーの変形に従う。
   const hand = v.hand,
     front = frames[0],
