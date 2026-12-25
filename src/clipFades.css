@@ -1,0 +1,15 @@
+.clip .fade {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #0009;
+  pointer-events: none;
+}
+.clip .fade.in {
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.clip .fade.out {
+  right: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}

@@ -2,7 +2,9 @@ import { clipVideos } from "./clipVideos";
 import { upcoming } from "./upcoming";
 import { LayerTransform } from "./LayerTransform";
 import { dragItem } from "./itemDrag";
-import { itemsAt } from "./itemRange";
+import { viewAt } from "./clipZoom";
+import { fadeAt } from "./clipFades";
+import { shownItems } from "./subtitles";
 import { SnapGuides } from "./SnapGuides";
 import { noLines } from "./transformSnap";
 import { translate } from "./preferences";
@@ -315,6 +317,7 @@ export function Preview({
             selected={ui.clip}
             onSelect={(id) => {
               ui.clip = id;
+              ui.group = [];
               render();
             }}
             width={w * scale}
@@ -391,11 +394,12 @@ function playback(
     for (const layer of active) {
       const { c, time } = layer,
         info = take(c.take),
+        fade = fadeAt(c, ui.time),
         // 書き出しで使えない音声は、プレビューでも鳴らさない。
         volume =
           c.muted || info.silent
             ? 0
-            : c.volume * (info.audioOnly ? 1 : p.gameVolume),
+            : c.volume * fade * (info.audioOnly ? 1 : p.gameVolume),
         source = videos.sync(layer, volume, ui.playing, now);
       if (source && !c.hidden && !info.audioOnly && c.opacity)
         frames.push({
@@ -403,6 +407,9 @@ function playback(
           source,
           time,
           opacity: c.opacity,
+          fade,
+          // 配置モードでは、置く場所を寄る前の映像で決める。
+          view: ui.placing ? undefined : viewAt(c, time),
           transform: c.transform,
         });
     }
@@ -427,7 +434,7 @@ function playback(
       }
     }
     // 終わりで止めたときは、最後のコマを出す。
-    const items = itemsAt(p.visual.items, Math.min(ui.time, d - 1e-8));
+    const items = shownItems(p.visual.items, Math.min(ui.time, d - 1e-8));
     boxes(
       draw(
         out,

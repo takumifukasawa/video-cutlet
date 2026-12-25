@@ -9,7 +9,9 @@ import {
 import type { Value } from "./adMode";
 import { cloneTransform, fitBox, type TransformValue } from "./layerGeometry";
 import type { ItemRange } from "./itemRange";
+import type { Zoom } from "./clipZoom";
 import type { Shape } from "./shapes";
+import type { Cue } from "./subtitles";
 import { outputFps } from "./frameRate";
 import { migrate, VERSION } from "./migrate";
 import { base, fail, file, load, read, save, useData } from "./storage";
@@ -46,7 +48,8 @@ export const item = (asset = "", name = "") => ({
   bandColor: "#000000",
   bandAlpha: 0.6,
 });
-export type Item = ReturnType<typeof item> & ItemRange & { shape?: Shape };
+export type Item = ReturnType<typeof item> &
+  ItemRange & { shape?: Shape; cues?: Cue[] };
 export type Point = { t: number; x: number; y: number; down: boolean };
 export type Take = {
   audioOnly?: boolean;
@@ -73,6 +76,11 @@ export type Clip = {
   locked?: boolean;
   volume: number;
   opacity: number;
+  /** 映像と音声のフェード（タイムラインの秒）。 */
+  fadeIn?: number;
+  fadeOut?: number;
+  /** 映像の一部を拡大する区間。 */
+  zooms?: Zoom[];
   id: string;
   take: string;
   start: number;
@@ -85,6 +93,7 @@ export type Clip = {
 export const copyClip = (c: Clip, values: Partial<Clip>): Clip => ({
   ...c,
   transform: cloneTransform(c.transform),
+  zooms: c.zooms?.map((z) => ({ ...z })),
   ...values,
 });
 const initial = {
@@ -102,6 +111,8 @@ export function timeline(name: string) {
     project: {
       clips: [] as Clip[],
       frame: null as number[] | null,
+      /** 書き出す範囲（秒）。無ければ全体。 */
+      range: undefined as ItemRange | undefined,
       bgm: {
         asset: "",
         name: "",
@@ -231,6 +242,9 @@ export const ui = {
   time: 0,
   clip: "",
   selected: "",
+  cue: "",
+  /** まとめて選んだものの ID。読むときは selection.ts の group を使う。 */
+  group: [] as string[],
   placing: false,
   playing: false,
   reload: 0,

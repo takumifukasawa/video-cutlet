@@ -2,8 +2,9 @@ import { preferences, translate } from "./preferences";
 import { TransformFields } from "./TransformFields";
 import { Panel, field, Upload } from "./Controls";
 import { ItemRangeFields } from "./ItemRangeFields";
-import { ShapeFields } from "./ShapeFields";
-import { newShape } from "./shapes";
+import { isPinned } from "./shapes";
+import { ShapeButtons, ShapeFields } from "./ShapeFields";
+import { SubtitleFields, SubtitleUpload } from "./SubtitleFields";
 import {
   change,
   fonts,
@@ -26,10 +27,14 @@ function Layer({ i }: { i: Item }) {
         <ShapeFields i={i} shape={i.shape} />
       ) : (
         <>
-          <textarea
-            value={i.text}
-            onChange={(e) => change(() => (i.text = e.target.value), "text")}
-          />
+          {i.cues ? (
+            <SubtitleFields i={i} cues={i.cues} />
+          ) : (
+            <textarea
+              value={i.text}
+              onChange={(e) => change(() => (i.text = e.target.value), "text")}
+            />
+          )}
           {f.select(
             "font",
             translate("フォント", "Font"),
@@ -65,15 +70,16 @@ function Layer({ i }: { i: Item }) {
       )}
       {f.range("x", translate("横", "X"))}
       {f.range("y", translate("縦", "Y"))}
-      {f.select(
-        "anim",
-        translate("動き", "Animation"),
-        ["なし", "ぽよん", "はねる", "ゆれる", "点滅"],
-        preferences.language === "en"
-          ? ["None", "Pop", "Bounce", "Wobble", "Blink"]
-          : undefined,
-      )}
-      {db.edit && <ItemRangeFields i={i} />}
+      {!isPinned(i.shape) &&
+        f.select(
+          "anim",
+          translate("動き", "Animation"),
+          ["なし", "ぽよん", "はねる", "ゆれる", "点滅"],
+          preferences.language === "en"
+            ? ["None", "Pop", "Bounce", "Wobble", "Blink"]
+            : undefined,
+        )}
+      {db.edit && !i.cues && <ItemRangeFields i={i} />}
     </>
   );
 }
@@ -109,27 +115,13 @@ export function Visual() {
           <button onClick={() => append(item())}>
             {translate("＋ 文字", "＋ Text")}
           </button>
-          <button
-            onClick={() =>
-              append({
-                ...item(),
-                name: translate("図形", "Shape"),
-                text: "",
-                y: 0.5,
-                fill: "#ff5a4f",
-                strokeWidth: 0,
-                shadow: false,
-                shape: newShape(),
-              })
-            }
-          >
-            {translate("＋ 図形", "＋ Shape")}
-          </button>
+          <ShapeButtons append={append} />
           <Upload
             accept="image/*"
             label={translate("＋ 画像", "＋ Image")}
             done={(id, n) => append(item(id, n))}
           />
+          {db.edit && <SubtitleUpload />}
           <button
             className={ui.placing ? "on" : ""}
             onClick={() => {
@@ -147,6 +139,7 @@ export function Visual() {
               className={"grow " + (selected === i ? "on" : "")}
               onClick={() => {
                 ui.selected = i.id;
+                ui.cue = "";
                 render();
               }}
             >

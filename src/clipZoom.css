@@ -1,0 +1,8 @@
+.clip .zoom {
+  position: absolute;
+  bottom: 0;
+  height: 4px;
+  background: var(--accent);
+  border-radius: 2px;
+  pointer-events: none;
+}

@@ -33,6 +33,12 @@ import {
   ImportFailures,
   LostAudio,
 } from "./ImportIssues";
+import { FadeFields, FadeMarks } from "./FadeFields";
+import { ExportRangeFields, ExportRangeMarks } from "./ExportRangeFields";
+import { ZoomFields, ZoomMarks } from "./ZoomFields";
+import { groupMove } from "./groupMove";
+import { adds, group, isChosen, selectOnly, toggleChosen } from "./selection";
+import { NarrationButton } from "./NarrationButton";
 import { FrameSize } from "./FrameSize";
 import { exportMovie, importMedia } from "./media";
 import { TransformFields } from "./TransformFields";
@@ -287,6 +293,7 @@ function Export() {
         ],
       )}
       {f.select("fps", "fps", [60, 30])}
+      <ExportRangeFields />
       <button className="primary" disabled={!p.clips.length} onClick={run}>
         {translate("MP4 を書き出す", "Export MP4")}
       </button>
@@ -315,6 +322,7 @@ function Speed({ c }: { c: Clip }) {
       {field(c).range("volume", translate("音量", "Volume"))}
       {!take(c.take).audioOnly &&
         field(c).range("opacity", translate("不透明度", "Opacity"))}
+      <FadeFields c={c} />
       <RangeField
         key={c.id}
         label={translate("再生速度", "Speed")}
@@ -353,6 +361,9 @@ export function Editor() {
           />
         </Panel>
       )}
+      {c && !c.locked && !take(c.take).audioOnly && (
+        <ZoomFields key={"zoom-" + c.id} c={c} />
+      )}
       <Export />
       <Sound />
       <Visual />
@@ -386,10 +397,16 @@ export function Tracks() {
     const origin = e.clientX,
       old = c && { ...c },
       key = uid();
+    if (c && adds(e)) return toggleChosen(c.id);
+    const chosen = c && !edge ? group() : [],
+      together = !!c && chosen.includes(c.id);
     const edges =
       c && !edge
         ? clips
-            .filter((other) => other !== c)
+            .filter(
+              (other) =>
+                other !== c && !(together && chosen.includes(other.id)),
+            )
             .flatMap((other) => [other.at, other.at + length(other)])
         : [];
     const time = (x: number) =>
@@ -397,10 +414,12 @@ export function Tracks() {
     let moved = false;
     ui.playing = false;
     if (c) {
-      ui.clip = c.id;
+      if (together) ui.clip = c.id;
+      else selectOnly(c.id);
       render();
     } else seek(time(origin));
     el.setPointerCapture(e.pointerId);
+    const move = groupMove(clips, project().visual.items, chosen);
     el.onpointermove = (m) => {
       if (!el.hasPointerCapture(m.pointerId)) return;
       if (!c || !old || c.locked) return seek(time(m.clientX));
@@ -428,20 +447,26 @@ export function Tracks() {
             0,
             clips.length - 1,
           );
-          const at = Math.max(0, old.at + dx / z);
-          c.at =
-            Math.abs(dx) < 3
-              ? old.at
-              : m.shiftKey
-                ? snapAt(at, length(old), edges, z)
-                : at;
+          const free = Math.max(0, old.at + dx / z),
+            at =
+              Math.abs(dx) < 3
+                ? old.at
+                : m.shiftKey
+                  ? snapAt(free, length(old), edges, z)
+                  : free;
+          if (together) return move(at - old.at);
+          c.at = at;
           clips.splice(clips.indexOf(c), 1);
           clips.splice(index, 0, c);
         }
       }, key);
     };
     el.onpointerup = (m) => {
-      if (!moved) seek(time(m.clientX));
+      if (!moved) {
+        // 動かさずに離したら、押したものだけを選ぶ。
+        if (c && together) selectOnly(c.id);
+        seek(time(m.clientX));
+      }
       el.onpointermove = null;
     };
   }
@@ -484,6 +509,15 @@ export function Tracks() {
         >
           {translate("削除して詰める", "Ripple delete")}
         </button>
+        <NarrationButton />
+        {!!group().length && (
+          <span className="chosen-count">
+            {translate(
+              `${group().length} 件を選択中`,
+              `${group().length} selected`,
+            )}
+          </span>
+        )}
         <span className="grow" />
         <TimelineZoom scroll={scroll} gutter={gutter} duration={d} />
       </div>
@@ -522,7 +556,7 @@ export function Tracks() {
             return (
               <div
                 key={c.id}
-                className={"layer-row" + (ui.clip === c.id ? " selected" : "")}
+                className={"layer-row" + (isChosen(c.id) ? " selected" : "")}
               >
                 <div className="layer-label">
                   {info.audioOnly ? (
@@ -539,10 +573,9 @@ export function Tracks() {
                   <button
                     className="layer-name"
                     title={info.name}
-                    onClick={() => {
-                      ui.clip = c.id;
-                      render();
-                    }}
+                    onClick={(e) =>
+                      adds(e) ? toggleChosen(c.id) : selectOnly(c.id)
+                    }
                   >
                     {index + 1}　{info.name}
                   </button>
@@ -552,7 +585,7 @@ export function Tracks() {
                   className={
                     "clip " +
                     (info.audioOnly ? "audio " : "") +
-                    (c.id === ui.clip ? "chosen " : "") +
+                    (isChosen(c.id) ? "chosen " : "") +
                     (c.locked ? "locked" : "")
                   }
                   style={{ left: gutter + c.at * z, width: length(c) * z }}
@@ -570,6 +603,8 @@ export function Tracks() {
                       gutter={gutter}
                     />
                   )}
+                  <FadeMarks c={c} zoom={z} />
+                  <ZoomMarks c={c} zoom={z} />
                   <span>
                     {info.audioOnly ? "♫ " : ""}
                     {info.name}　×{c.speed}　{length(c).toFixed(2)}s
@@ -579,6 +614,7 @@ export function Tracks() {
               </div>
             );
           })}
+          <ExportRangeMarks gutter={gutter} zoom={z} />
           {bgm.asset && (
             <div className="sound" style={{ marginLeft: gutter, width: d * z }}>
               ♫ {bgm.name}

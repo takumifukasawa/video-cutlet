@@ -7,7 +7,10 @@ import {
   clamp,
 } from "./model";
 import { cloneTransform, type TransformValue } from "./layerGeometry";
-import { drawShape } from "./shapes";
+import { inView, type View } from "./clipZoom";
+import { followZoom } from "./mosaicFollow";
+import { drawShape, isPinned, shapeSize, TAP } from "./shapes";
+import { wrap } from "./subtitles";
 import { unit } from "./resize";
 import { base } from "./storage";
 const images = new Map<string, HTMLImageElement>();
@@ -27,7 +30,10 @@ export async function prepare(v: Visual) {
     ...v.items.map((i) =>
       i.asset
         ? image(asset(i.asset)).decode()
-        : document.fonts.load(font(i), i.text),
+        : document.fonts.load(
+            font(i),
+            i.cues ? i.cues.map((c) => c.text).join("") : i.text,
+          ),
     ),
   ]);
 }
@@ -44,6 +50,10 @@ export type LayerFrame = {
   width: number;
   height: number;
   opacity: number;
+  /** フェードによる濃さ。影にもかける。 */
+  fade?: number;
+  /** 寄っているときに見えている範囲。 */
+  view?: View;
   transform: TransformValue;
   points: Point[];
   time: number;
@@ -102,6 +112,7 @@ function drawLayer(
       g.clip(outside, "evenodd");
       g.globalAlpha = layer.opacity;
     }
+    g.globalAlpha *= layer.fade ?? 1;
     g.shadowColor = "#000a";
     g.shadowBlur = 40 * u * scale;
     g.shadowOffsetY = 16 * u * scale;
@@ -110,8 +121,22 @@ function drawLayer(
     g.restore();
   }
   g.clip(shape);
-  g.globalAlpha = layer.opacity;
-  g.drawImage(layer.source, left, top, fw, fh);
+  g.globalAlpha = layer.opacity * (layer.fade ?? 1);
+  const { view } = layer;
+  if (view) {
+    // 枠に余白があっても、拡大した映像をはみ出させない。
+    g.beginPath();
+    g.rect(left, top, fw, fh);
+    g.clip();
+    const [x0, y0] = inView(view, 0, 0);
+    g.drawImage(
+      layer.source,
+      left + x0 * fw,
+      top + y0 * fh,
+      fw * view.k,
+      fh * view.k,
+    );
+  } else g.drawImage(layer.source, left, top, fw, fh);
   g.restore();
 }
 export function draw(
@@ -135,24 +160,35 @@ export function draw(
     const below = frames.slice(j + 1);
     drawLayer(g, frames[j], v, [W, H], scale, below);
   }
-  const boxes: Box[] = [];
+  const boxes: Box[] = [],
+    placed = frames.map((f) => ({
+      ...place(f, [W, H]),
+      zoom: f.transform.zoom,
+      view: f.view,
+    }));
   for (const i of v.items) {
-    if (!i.visible || (!placing && i.anim === "点滅" && t % 1 >= 0.65))
-      continue;
+    // 録画画面では、字幕の時刻が決まらないため出さない。
+    if (i.cues && !i.text) continue;
+    // モザイクは、動きで隠す範囲がずれたり消えたりしないようにする。
+    const pinned = isPinned(i.shape),
+      anim = pinned ? "なし" : i.anim;
+    if (!i.visible || (!placing && anim === "点滅" && t % 1 >= 0.65)) continue;
     g.save();
     g.font = font(i, u);
     const size = i.size * u,
-      lines = i.text.split("\n"),
+      lines = i.cues
+        ? wrap(i.text, W * 0.92, (s) => g.measureText(s).width)
+        : i.text.split("\n"),
       im = i.asset ? image(asset(i.asset)) : null;
     const width = im
         ? W * i.width
         : i.shape
-          ? i.shape.w * u
+          ? shapeSize(i.shape).w * u
           : Math.max(40 * u, ...lines.map((l) => g.measureText(l).width)),
       height = im
         ? (width * im.naturalHeight) / (im.naturalWidth || 1)
         : i.shape
-          ? i.shape.h * u
+          ? shapeSize(i.shape).h * u
           : lines.length * size * 1.2;
     const cx = i.x * W,
       cy = i.y * H;
@@ -169,17 +205,21 @@ export function draw(
       g.fillRect(0, cy - height / 2, W, height);
       g.globalAlpha = 1;
     }
-    g.translate(cx, cy);
+    if (pinned) {
+      const to = followZoom(placed, cx, cy);
+      g.translate(to.x, to.y);
+      g.scale(to.k, to.k);
+    } else g.translate(cx, cy);
     if (!placing) {
       const p = (t % 1.2) / 1.2,
         s = 1 + 0.12 * Math.exp(-7 * p) * Math.sin(30 * p);
-      if (i.anim === "ぽよん") g.scale(s, s);
-      if (i.anim === "はねる")
+      if (anim === "ぽよん") g.scale(s, s);
+      if (anim === "はねる")
         g.translate(
           0,
           -0.25 * height * Math.abs(Math.sin((Math.PI * t) / 0.9)),
         );
-      if (i.anim === "ゆれる") g.rotate(0.07 * Math.sin(Math.PI * 1.6 * t));
+      if (anim === "ゆれる") g.rotate(0.07 * Math.sin(Math.PI * 1.6 * t));
     }
     if (im) {
       if (im.naturalWidth)
@@ -190,7 +230,11 @@ export function draw(
         g.shadowOffsetY = 6 * u * scale;
         g.shadowBlur = 10 * u * scale;
       }
-      if (i.shape) drawShape(g, i.shape, i, u);
+      if (i.shape) {
+        // 配置モードでは、位置が分かるように広がった輪を出す。
+        const age = placing ? TAP / 2 : t - (i.from ?? 0);
+        drawShape(g, i.shape, i, u, age);
+      }
       g.textAlign = "center";
       g.textBaseline = "middle";
       g.lineJoin = "round";
@@ -221,13 +265,21 @@ export function draw(
   let n = points.length - 1;
   while (n >= 0 && points[n].t > time) n--;
   const point = points[n];
-  if (hand.show && point && !placing) {
+  const seen = point && inView(front.view, point.x, point.y);
+  // 寄って見えなくなった位置には、手を出さない。
+  if (
+    hand.show &&
+    point &&
+    !placing &&
+    (!front.view || seen!.every((n) => n >= 0 && n <= 1))
+  ) {
     const size = hand.size * u,
       { zoom } = front.transform,
       { cx, cy, angle, left, top, fw, fh } = place(front, [W, H]);
     function pos(p: Point) {
-      const dx = (left + p.x * fw - cx) * zoom,
-        dy = (top + p.y * fh - cy) * zoom;
+      const [x, y] = inView(front.view, p.x, p.y),
+        dx = (left + x * fw - cx) * zoom,
+        dy = (top + y * fh - cy) * zoom;
       return [
         cx + dx * Math.cos(angle) - dy * Math.sin(angle) + hand.dx * size,
         cy + dx * Math.sin(angle) + dy * Math.cos(angle) + hand.dy * size,
