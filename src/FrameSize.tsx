@@ -33,11 +33,13 @@ export function FrameSize() {
   const p = project(),
     [w, h] = frameSize(p),
     [open, setOpen] = useState(false);
-  // 一番奥の、最初に置いた映像。
-  const first = p.clips
-    .map((c) => take(c.take))
-    .filter((t) => t && !t.audioOnly)
-    .at(-1);
+  // 一番奥の行にある、最初の映像。
+  const movies = p.clips.filter((c) => {
+      const t = take(c.take);
+      return t && !t.audioOnly;
+    }),
+    back = movies.at(-1)?.row,
+    first = take(movies.find((c) => c.row === back)?.take ?? "");
   const current = name(side(w), side(h)),
     fixed = presets.findIndex(([a, b]) => a === w && b === h),
     source = first && name(side(first.width), side(first.height));

@@ -22,7 +22,8 @@
   border-radius: var(--radius-control);
   cursor: grab;
 }
-.item-row.selected .item-bar {
+.item-row.selected .item-bar.cue,
+.item-bar.chosen {
   border-color: var(--accent);
 }
 .item-bar.off {

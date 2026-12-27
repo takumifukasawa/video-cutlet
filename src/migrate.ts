@@ -2,7 +2,7 @@
  * project.json の保存形式。形式を変えるときは VERSION を上げ、steps に 1 段分の変換を足す。
  * 保存済みのデータを扱うため、model.ts の型や初期値には依存させない。
  */
-export const VERSION = 4;
+export const VERSION = 5;
 type Data = Record<string, any>;
 const steps: ((data: Data) => void)[] = [
   // 0 → 1: version の無い形式。クリップの配置、変形、出力サイズの欠けを補う。
@@ -70,6 +70,14 @@ const steps: ((data: Data) => void)[] = [
           shape.angle ??= 0;
           shape.block ??= 48;
         }
+  },
+  // 4 → 5: 重なり順を行で持つ。それまでは 1 つにつき 1 行で、文字・画像・図形は必ず映像の手前だった。
+  (data) => {
+    for (const { project: p } of data.lines) {
+      const items = p.visual.items ?? [];
+      for (const o of [...p.clips, ...items]) o.row = o.id;
+      p.tracks = [...[...items].reverse(), ...p.clips].map((o: Data) => o.id);
+    }
   },
 ];
 /** 元のデータは変更しない。対応していない新しい形式なら null を返す。 */

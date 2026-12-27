@@ -7,8 +7,10 @@ import {
   clamp,
 } from "./model";
 import { cloneTransform, type TransformValue } from "./layerGeometry";
+import { drawBackdrop } from "./backdrop";
+import { kept, type Crop } from "./crop";
 import { inView, type View } from "./clipZoom";
-import { followZoom } from "./mosaicFollow";
+import { followZoom, inside } from "./mosaicFollow";
 import { drawShape, isPinned, shapeSize, TAP } from "./shapes";
 import { wrap } from "./subtitles";
 import { unit } from "./resize";
@@ -46,6 +48,7 @@ export function canvas(w: number, h: number) {
 }
 type Box = { id: string; x: number; y: number; w: number; h: number };
 export type LayerFrame = {
+  row?: string;
   source: CanvasImageSource;
   width: number;
   height: number;
@@ -54,6 +57,9 @@ export type LayerFrame = {
   fade?: number;
   /** 寄っているときに見えている範囲。 */
   view?: View;
+  crop?: Crop;
+  /** 余白を映像のぼかしで埋める。 */
+  backdrop?: boolean;
   transform: TransformValue;
   points: Point[];
   time: number;
@@ -80,8 +86,8 @@ function place(layer: LayerFrame, [W, H]: [number, number]) {
   };
 }
 const sameTransform = (a: LayerFrame, b: LayerFrame) =>
-  JSON.stringify(cloneTransform(a.transform)) ===
-  JSON.stringify(cloneTransform(b.transform));
+  JSON.stringify([cloneTransform(a.transform), kept(a.crop)]) ===
+  JSON.stringify([cloneTransform(b.transform), kept(b.crop)]);
 /** 角丸・影・切り抜きはレイヤーごとにかける。below は奥にあるレイヤー。 */
 function drawLayer(
   g: CanvasRenderingContext2D,
@@ -93,14 +99,33 @@ function drawLayer(
 ) {
   const { x, y, w, h, cx, cy, angle, left, top, fw, fh } = place(layer, size),
     { zoom } = layer.transform,
-    u = unit(...size);
+    u = unit(...size),
+    alpha = layer.opacity * (layer.fade ?? 1),
+    area = kept(layer.crop);
+  if (layer.backdrop)
+    drawBackdrop(
+      g,
+      layer.source,
+      [layer.width, layer.height],
+      layer.crop,
+      size,
+      alpha,
+    );
   g.save();
   g.translate(cx, cy);
   g.rotate(angle);
   g.scale(zoom, zoom);
   g.translate(-cx, -cy);
   const shape = new Path2D();
-  shape.roundRect(x, y, w, h, v.radius * u);
+  if (layer.crop)
+    shape.roundRect(
+      left + area.x * fw,
+      top + area.y * fh,
+      area.w * fw,
+      area.h * fh,
+      v.radius * u,
+    );
+  else shape.roundRect(x, y, w, h, v.radius * u);
   // 同じ枠に重ねたレイヤーの影は 1 回だけ描く。
   if (v.shadow && !below.some((other) => sameTransform(layer, other))) {
     g.save();
@@ -121,7 +146,7 @@ function drawLayer(
     g.restore();
   }
   g.clip(shape);
-  g.globalAlpha = layer.opacity * (layer.fade ?? 1);
+  g.globalAlpha = alpha;
   const { view } = layer;
   if (view) {
     // 枠に余白があっても、拡大した映像をはみ出させない。
@@ -144,9 +169,10 @@ export function draw(
   frames: LayerFrame[],
   v: Visual,
   t: number,
-
   scale = 1,
   placing = false,
+  /** 行の ID を手前から並べたもの。無ければ、文字・画像・図形を映像の手前に描く。 */
+  rows: string[] = [],
 ) {
   const g = out.getContext("2d")!,
     W = out.width / scale,
@@ -156,17 +182,28 @@ export function draw(
   g.scale(scale, scale);
   g.fillStyle = v.bg;
   g.fillRect(0, 0, W, H);
-  for (let j = frames.length - 1; j >= 0; j--) {
-    const below = frames.slice(j + 1);
-    drawLayer(g, frames[j], v, [W, H], scale, below);
-  }
   const boxes: Box[] = [],
     placed = frames.map((f) => ({
       ...place(f, [W, H]),
       zoom: f.transform.zoom,
       view: f.view,
+      crop: f.crop,
     }));
+  /** 行の番号。大きいほど奥にある。 */
+  const depth = (row: string | undefined, other: number) => {
+      const n = rows.indexOf(row!);
+      return n < 0 ? other : n;
+    },
+    behind = frames.map((f) => depth(f.row, Infinity));
+  /** まだ描いていない映像のうち、一番奥のもの。 */
+  let j = frames.length - 1;
+  /** n より奥にある映像を描く。 */
+  const drawBehind = (n: number) => {
+    for (; j >= 0 && behind[j] > n; j--)
+      drawLayer(g, frames[j], v, [W, H], scale, frames.slice(j + 1));
+  };
   for (const i of v.items) {
+    drawBehind(depth(i.row, -1));
     // 録画画面では、字幕の時刻が決まらないため出さない。
     if (i.cues && !i.text) continue;
     // モザイクは、動きで隠す範囲がずれたり消えたりしないようにする。
@@ -206,7 +243,7 @@ export function draw(
       g.globalAlpha = 1;
     }
     if (pinned) {
-      const to = followZoom(placed, cx, cy);
+      const to = followZoom(placed.slice(j + 1), cx, cy);
       g.translate(to.x, to.y);
       g.scale(to.k, to.k);
     } else g.translate(cx, cy);
@@ -257,6 +294,7 @@ export function draw(
     }
     g.restore();
   }
+  drawBehind(-1);
   // 手は一番手前のレイヤーの操作を示し、そのレイヤーの変形に従う。
   const hand = v.hand,
     front = frames[0],
@@ -271,7 +309,7 @@ export function draw(
     hand.show &&
     point &&
     !placing &&
-    (!front.view || seen!.every((n) => n >= 0 && n <= 1))
+    ((!front.view && !front.crop) || inside(front.crop, seen!))
   ) {
     const size = hand.size * u,
       { zoom } = front.transform,

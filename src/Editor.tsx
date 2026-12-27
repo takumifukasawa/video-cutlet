@@ -1,7 +1,6 @@
-import { snapAt } from "./snap";
 import { RangeField, Slider, SelectField } from "./Inputs";
 import { translate } from "./preferences";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   active,
   rename,
@@ -11,8 +10,6 @@ import {
   clamp,
   config,
   db,
-  fitTake,
-  length,
   notice,
   persist,
   project,
@@ -22,7 +19,6 @@ import {
   timeline,
   total,
   ui,
-  uid,
   type Clip,
 } from "./model";
 import { Confirm, field, Panel } from "./Controls";
@@ -33,21 +29,20 @@ import {
   ImportFailures,
   LostAudio,
 } from "./ImportIssues";
-import { FadeFields, FadeMarks } from "./FadeFields";
+import { FadeFields } from "./FadeFields";
 import { ExportRangeFields, ExportRangeMarks } from "./ExportRangeFields";
-import { ZoomFields, ZoomMarks } from "./ZoomFields";
-import { groupMove } from "./groupMove";
-import { adds, group, isChosen, selectOnly, toggleChosen } from "./selection";
+import { ZoomFields } from "./ZoomFields";
+import { group } from "./selection";
 import { NarrationButton } from "./NarrationButton";
 import { FrameSize } from "./FrameSize";
 import { exportMovie, importMedia } from "./media";
-import { TransformFields } from "./TransformFields";
+import { ClipTransformFields } from "./CropFields";
 import { Visual } from "./Visual";
-import { ItemTracks } from "./ItemTracks";
+import { TimelineRows } from "./TimelineRows";
+import { timelineDrag } from "./timelineDrag";
 import { Ruler } from "./Ruler";
 import { TAIL } from "./timelineScale";
 import { TimelineZoom } from "./TimelineZoom";
-import { Waveform } from "./Waveform";
 export function Library() {
   return (
     <aside className="library">
@@ -353,13 +348,7 @@ export function Editor() {
       <Lines />
       {c && !c.locked && <Speed key={c.id} c={c} />}
       {c && !c.locked && !take(c.take).audioOnly && (
-        <Panel title={translate("変形", "Transform")}>
-          <TransformFields
-            key={c.id}
-            value={c.transform}
-            full={fitTake(take(c.take))}
-          />
-        </Panel>
+        <ClipTransformFields key={"transform-" + c.id} c={c} />
       )}
       {c && !c.locked && !take(c.take).audioOnly && (
         <ZoomFields key={"zoom-" + c.id} c={c} />
@@ -372,7 +361,7 @@ export function Editor() {
 }
 const gutter = 184;
 export function Tracks() {
-  const { clips, bgm } = project(),
+  const { bgm } = project(),
     d = total(),
     z = ui.zoom,
     scroll = useRef<HTMLDivElement>(null);
@@ -383,93 +372,6 @@ export function Tracks() {
     if (x > el.scrollLeft + el.clientWidth - gutter - 40)
       el.scrollLeft = x - el.clientWidth + gutter + 40;
   }, [ui.time, z]);
-  function drag(e: PointerEvent<HTMLDivElement>) {
-    const el = e.currentTarget,
-      target = e.target as HTMLElement;
-    if (target.closest(".layer-label")) return;
-    const c = clips.find(
-        (c) => c.id === target.closest("[data-id]")?.getAttribute("data-id"),
-      ),
-      edge = target.dataset.edge;
-    const row = c ? clips.indexOf(c) : 0,
-      height =
-        target.closest(".layer-row")?.getBoundingClientRect().height ?? 1;
-    const origin = e.clientX,
-      old = c && { ...c },
-      key = uid();
-    if (c && adds(e)) return toggleChosen(c.id);
-    const chosen = c && !edge ? group() : [],
-      together = !!c && chosen.includes(c.id);
-    const edges =
-      c && !edge
-        ? clips
-            .filter(
-              (other) =>
-                other !== c && !(together && chosen.includes(other.id)),
-            )
-            .flatMap((other) => [other.at, other.at + length(other)])
-        : [];
-    const time = (x: number) =>
-      (x - el.getBoundingClientRect().left - gutter) / z;
-    let moved = false;
-    ui.playing = false;
-    if (c) {
-      if (together) ui.clip = c.id;
-      else selectOnly(c.id);
-      render();
-    } else seek(time(origin));
-    el.setPointerCapture(e.pointerId);
-    const move = groupMove(clips, project().visual.items, chosen);
-    el.onpointermove = (m) => {
-      if (!el.hasPointerCapture(m.pointerId)) return;
-      if (!c || !old || c.locked) return seek(time(m.clientX));
-      const dx = m.clientX - origin;
-      const dy = m.clientY - e.clientY;
-      if (!moved && Math.hypot(dx, dy) < 3) return;
-      moved = true;
-      change(() => {
-        if (edge === "left") {
-          c.start = clamp(
-            old.start + (dx / z) * c.speed,
-            Math.max(0, old.start - old.at * c.speed),
-            Math.max(old.start, c.end - 0.05),
-          );
-          c.at = Math.max(0, old.at + (c.start - old.start) / c.speed);
-        } else if (edge === "right")
-          c.end = clamp(
-            old.end + (dx / z) * c.speed,
-            Math.min(old.end, c.start + 0.05),
-            take(c.take).duration,
-          );
-        else {
-          const index = clamp(
-            row + Math.round(dy / height),
-            0,
-            clips.length - 1,
-          );
-          const free = Math.max(0, old.at + dx / z),
-            at =
-              Math.abs(dx) < 3
-                ? old.at
-                : m.shiftKey
-                  ? snapAt(free, length(old), edges, z)
-                  : free;
-          if (together) return move(at - old.at);
-          c.at = at;
-          clips.splice(clips.indexOf(c), 1);
-          clips.splice(index, 0, c);
-        }
-      }, key);
-    };
-    el.onpointerup = (m) => {
-      if (!moved) {
-        // 動かさずに離したら、押したものだけを選ぶ。
-        if (c && together) selectOnly(c.id);
-        seek(time(m.clientX));
-      }
-      el.onpointermove = null;
-    };
-  }
   return (
     <footer>
       <div>
@@ -525,7 +427,7 @@ export function Tracks() {
         <div
           className="track"
           style={{ width: gutter + d * z + TAIL }}
-          onPointerDown={drag}
+          onPointerDown={(e) => timelineDrag(e, gutter)}
         >
           <Ruler
             label={translate("レイヤー", "Layers")}
@@ -533,87 +435,7 @@ export function Tracks() {
             zoom={z}
             gutter={gutter}
           />
-          <ItemTracks gutter={gutter} />
-          {clips.map((c, index) => {
-            const info = take(c.take);
-            function toggle(
-              key: "hidden" | "muted" | "locked",
-              label: string,
-              icon: string,
-            ) {
-              return (
-                <button
-                  aria-label={label}
-                  title={label}
-                  aria-pressed={!!c[key]}
-                  disabled={key !== "locked" && c.locked}
-                  onClick={() => change(() => (c[key] = !c[key]))}
-                >
-                  {icon}
-                </button>
-              );
-            }
-            return (
-              <div
-                key={c.id}
-                className={"layer-row" + (isChosen(c.id) ? " selected" : "")}
-              >
-                <div className="layer-label">
-                  {info.audioOnly ? (
-                    <span>♫</span>
-                  ) : (
-                    toggle(
-                      "hidden",
-                      translate("映像を非表示", "Hide video"),
-                      c.hidden ? "○" : "◉",
-                    )
-                  )}
-                  {toggle("muted", translate("ミュート", "Mute"), "M")}
-                  {toggle("locked", translate("ロック", "Lock"), "L")}
-                  <button
-                    className="layer-name"
-                    title={info.name}
-                    onClick={(e) =>
-                      adds(e) ? toggleChosen(c.id) : selectOnly(c.id)
-                    }
-                  >
-                    {index + 1}　{info.name}
-                  </button>
-                </div>
-                <div
-                  data-id={c.id}
-                  className={
-                    "clip " +
-                    (info.audioOnly ? "audio " : "") +
-                    (isChosen(c.id) ? "chosen " : "") +
-                    (c.locked ? "locked" : "")
-                  }
-                  style={{ left: gutter + c.at * z, width: length(c) * z }}
-                >
-                  <i data-edge="left" />
-                  {info.thumb && <img draggable={false} src={info.thumb} />}
-                  {!info.silent && (
-                    <Waveform
-                      take={info}
-                      at={c.at}
-                      start={c.start}
-                      end={c.end}
-                      speed={c.speed}
-                      zoom={z}
-                      gutter={gutter}
-                    />
-                  )}
-                  <FadeMarks c={c} zoom={z} />
-                  <ZoomMarks c={c} zoom={z} />
-                  <span>
-                    {info.audioOnly ? "♫ " : ""}
-                    {info.name}　×{c.speed}　{length(c).toFixed(2)}s
-                  </span>
-                  <i data-edge="right" />
-                </div>
-              </div>
-            );
-          })}
+          <TimelineRows gutter={gutter} />
           <ExportRangeMarks gutter={gutter} zoom={z} />
           {bgm.asset && (
             <div className="sound" style={{ marginLeft: gutter, width: d * z }}>
