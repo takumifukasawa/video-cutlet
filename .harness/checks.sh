@@ -47,6 +47,6 @@ check fast "docs index exists" "test -f docs/README.md || { echo 'docs/README.md
 check      "doctor: FAIL 0"    "bash .harness/bin/harness doctor || { echo 'doctor が FAIL を報告した。上の FAIL 行の「→」に従って直す。'; exit 1; }"
 
 check fast "TypeScript" "node_modules/.bin/tsc --noEmit"
-check fast "Prettier" "node_modules/.bin/prettier --check src demo public '*.ts' '*.mjs' vite.config.js index.html package.json tsconfig.json README.md"
+check fast "Prettier" "node_modules/.bin/prettier --check src demo public electron updater scripts .github '*.ts' '*.mjs' vite.config.js index.html package.json electron-builder.json release.config.json tsconfig.json README.md"
 check "Vite build" "node_modules/.bin/vite build"
 check serial "Chrome / Playwright" "npm test"

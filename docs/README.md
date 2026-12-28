@@ -13,6 +13,8 @@
 | [plans/](plans/README.md) | 数セッションに跨る作業の計画。進捗・決定ログ込み。`active/` と `completed/` | 着手前に作り、進めるごとに追記 |
 | [decisions/](decisions/README.md) | 決定記録（採用案・落選案・理由） | 何かを決めた時 |
 | [アプリアイコン](decisions/0028-app-icon.md) | P4-R の採用理由と 4 案の画像 | アイコンを変更した時 |
+| [Electron のアプリ](decisions/0029-electron.md) | 構成、保存先、Chrome との測定比較 | 起動方法や保存先の変更時 |
+| [アプリの更新](decisions/0030-app-update.md) | 署名、公開、入れ替えの決まり | 更新の仕組みの変更時 |
 | [動画の直接操作](decisions/0007-transform.md) | 動画の倍率と録画サイズを分ける理由 | 変形操作の変更時 |
 | [クリップ移動](decisions/0008-clip-snap.md) | スナップの判定条件 | 移動操作の変更時 |
 | [動画の変形枠](decisions/0009-transform-frame.md) | 操作枠と基準点の表示 | 変形枠の変更時 |

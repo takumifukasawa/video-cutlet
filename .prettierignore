@@ -1,5 +1,6 @@
 node_modules/
 dist/
+release/
 projects/
 test-results/
 /Video Cutlet.app/
