@@ -28,6 +28,7 @@ import {
 } from "./projects.mjs";
 import { projectActions } from "./projectActions.mjs";
 import { peaks } from "./peaks.mjs";
+import { inTurn, revision } from "./revisions.mjs";
 
 const args = parseArgs({
   options: Object.fromEntries(
@@ -127,16 +128,22 @@ data.put(
     const { id } = req.params;
     // 送信の途中でページが閉じると、本文が無いまま届く。
     if (!Buffer.isBuffer(req.body)) return res.sendStatus(400);
-    if (!(await acceptVersion(id, req.body))) return res.sendStatus(409);
-    await writeSafe(join(folder(id), "project.json"), req.body);
-    res.sendStatus(204);
+    const file = join(folder(id), "project.json");
+    await inTurn(file, async () => {
+      if (!(await acceptVersion(id, req.body))) return res.sendStatus(409);
+      const seen = req.headers["x-revision"];
+      if (seen && seen !== (await revision(file))) return res.sendStatus(412);
+      await writeSafe(file, req.body);
+      res.set("X-Revision", await revision(file)).sendStatus(204);
+    });
   },
 );
 // 静的配信は大きさを調べてから開くため、その間に保存されると途中で切れる。一度に読んで返す。
 data.get("/project.json", async (req, res) => {
-  const body = await readFile(
-    join(folder(req.params.id), "project.json"),
-  ).catch((error) => {
+  const file = join(folder(req.params.id), "project.json");
+  // 読む前に調べる。間に保存されたら、次の保存が断られるだけで上書きはしない。
+  res.set("X-Revision", await revision(file));
+  const body = await readFile(file).catch((error) => {
     if (error.code === "ENOENT") return null;
     throw error;
   });
@@ -182,11 +189,14 @@ function html(res, s) {
 function studio(game, origin, defaultId) {
   const target = isUrl(game) ? new URL(game) : null;
   const app = express();
+  // 待ち受けるのは 127.0.0.1 だけ。ほかの名前を断るのは、外のサイトが自分の名前をこの PC に向けて読むのを防ぐため。
+  const hosts = [new URL(origin).host, "localhost:" + new URL(origin).port];
   app.use((req, res, next) => {
     if (
-      req.headers.host !== new URL(origin).host ||
+      !hosts.includes(req.headers.host) ||
       req.headers["sec-fetch-site"] === "cross-site" ||
-      (req.method !== "GET" && req.headers.origin !== origin)
+      (req.method !== "GET" &&
+        req.headers.origin !== "http://" + req.headers.host)
     )
       return res.sendStatus(403);
     next();

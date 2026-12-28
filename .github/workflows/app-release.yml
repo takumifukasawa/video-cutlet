@@ -1,0 +1,29 @@
+# タグ video-cutlet-v1.2.3 の push で Mac 用のアプリを作る。公開は手元の scripts/release.mjs が行う。
+name: app-release
+on:
+  push:
+    tags: ["video-cutlet-v*"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check the tag against package.json
+        run: test "$GITHUB_REF_NAME" = "video-cutlet-v$(node -p "require('./package.json').version")"
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          if-no-files-found: error
+          path: |
+            release/Video-Cutlet-mac-arm64.zip
+            release/Video-Cutlet-mac-arm64.dmg

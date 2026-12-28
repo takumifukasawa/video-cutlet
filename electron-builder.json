@@ -1,0 +1,35 @@
+{
+  "appId": "com.takumifukasawa.video-cutlet",
+  "directories": { "output": "release" },
+  "files": [
+    "dist/**",
+    "demo/**",
+    "electron/**",
+    "updater/**",
+    "inject.js",
+    "server.mjs",
+    "projects.mjs",
+    "projectActions.mjs",
+    "revisions.mjs",
+    "peaks.mjs",
+    "release.config.json"
+  ],
+  "asar": false,
+  "npmRebuild": false,
+  "publish": null,
+  "electronLanguages": ["ja", "en"],
+  "mac": {
+    "icon": "icon.icns",
+    "category": "public.app-category.video",
+    "identity": "-",
+    "hardenedRuntime": false,
+    "artifactName": "Video-Cutlet-mac-${arch}.${ext}",
+    "target": [
+      { "target": "zip", "arch": "arm64" },
+      { "target": "dmg", "arch": "arm64" }
+    ],
+    "extendInfo": {
+      "NSMicrophoneUsageDescription": "ナレーションの録音に使います。"
+    }
+  }
+}

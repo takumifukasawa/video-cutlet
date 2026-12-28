@@ -1,0 +1,11 @@
+{
+  "app": "video-cutlet",
+  "productName": "Video Cutlet",
+  "repo": "takumifukasawa/video-cutlet",
+  "workflow": "app-release.yml",
+  "publicKey": "MCowBQYDK2VwAyEA2EPp7pslzFhZi25J0qHF3eFY6bEtceiaX/jd9PNKw1s=",
+  "updateFiles": {
+    "darwin-arm64": "Video-Cutlet-mac-arm64.zip"
+  },
+  "installOnlyFiles": ["Video-Cutlet-mac-arm64.dmg"]
+}

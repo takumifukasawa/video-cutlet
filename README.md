@@ -4,6 +4,23 @@ PC 版 Chrome で動く簡易動画制作ツールです。自作ブラウザゲ
 
 ## macOS で起動する
 
+### Mac のアプリ
+
+`npm ci` の後に `npm run dist` を実行すると、`release/mac-arm64/Video Cutlet.app` ができます。「アプリケーション」フォルダに入れて開きます。対象は Apple シリコンの Mac です。
+
+- 起動中は、ブラウザの `http://localhost:4173/__studio/` からも開けます。メニューの「ファイル」→「ブラウザで開く」が確実です。
+- プロジェクトの保存先は「ファイル」→「プロジェクトの保存先を変える…」で選びます。`npm run studio` で作ったものを使うときは、このリポジトリの `projects` フォルダを選びます。
+- 新しいバージョンが出ると「再起動して更新」が表示されます。押さなくても、終了したときに入れ替わります。
+- 開発中は `npm run desktop` で開きます。
+
+新しいバージョンを出す:
+
+1. `package.json` の `version` を上げ、commit して push します。
+2. `git tag video-cutlet-v1.2.3` と `git push origin video-cutlet-v1.2.3` を実行します。GitHub Actions がアプリを作ります。
+3. `npm run release -- --dry-run` で確かめ、`npm run release` で公開します。署名の鍵がある PC で実行します。
+
+### Chrome で開く起動用アプリ
+
 初回に `npm ci` と `npm run app` を実行します。以後は Finder または Dock から **Video Cutlet.app** を開きます。プロジェクトを移動したときや Node.js のパスが変わったときは `npm run app` を再実行します。`Video Cutlet.command` でも起動できます。アイコンを変えるときは `public/icon.svg` を編集し、`npm run icon`、`npm run app` の順に実行します。
 
 ゲームの開発サーバーを使う場合は先に起動してください。ビルド済みのフォルダとデモはそのまま開けます。起動時に「プロジェクト一覧」または最近使ったゲームを選べます。Chrome のタブを閉じてもローカルサーバーは残り、同じゲームを開くときに再利用されます。Mac の再起動後は次回起動時にサーバーが開始されます。ログは projects/server.log に保存されます。

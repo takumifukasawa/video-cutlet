@@ -1,6 +1,7 @@
 import { LayoutMenu } from "./Workspace";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { base } from "./storage";
+import { UpdateButton } from "./UpdateButton";
 import { canUndo, config, db, persist, ui, undo } from "./model";
 import { translate } from "./preferences";
 
@@ -56,6 +57,7 @@ export function StudioHeader() {
       >
         <strong>{config.title}</strong>
       </button>
+      <UpdateButton disabled={busy} />
       <LayoutMenu />
       <PreferencesDialog />
     </header>

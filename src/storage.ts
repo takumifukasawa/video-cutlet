@@ -1,6 +1,8 @@
 import { translate, type Preferences } from "./preferences";
 export const base = "/__studio/";
-let data = "";
+let data = "",
+  /** この画面が最後に読んだか保存した project.json の印。 */
+  seen = "";
 export function useData(project: string) {
   data = base + "projects/" + encodeURIComponent(project) + "/data/";
 }
@@ -23,10 +25,19 @@ export async function read<T>(url: string): Promise<T> {
   return r.json();
 }
 export async function save(path: string, data?: string | Blob) {
+  const project = path === "project.json";
   const r = await fetch(file(path), {
     method: data === undefined ? "DELETE" : "PUT",
     body: data,
+    headers: project ? { "X-Revision": seen } : {},
   });
+  if (r.status === 412)
+    throw Error(
+      translate(
+        "別のウィンドウかタブで変更されたため、上書きしませんでした。ページを再読み込みしてください",
+        "Not saved: the project was changed in another window or tab. Reload the page",
+      ),
+    );
   if (r.status === 409)
     throw Error(
       translate(
@@ -42,9 +53,11 @@ export async function save(path: string, data?: string | Blob) {
       ),
     );
   if (!r.ok) throw Error(translate("保存失敗 ", "Save failed ") + r.status);
+  if (project) seen = r.headers.get("X-Revision") ?? "";
 }
 export async function load(): Promise<unknown> {
   const r = await fetch(file("project.json"));
+  seen = r.headers.get("X-Revision") ?? "";
   if (r.status === 404) return null;
   if (!r.ok) throw Error(translate("読み込み失敗", "Could not load project"));
   return r.json();

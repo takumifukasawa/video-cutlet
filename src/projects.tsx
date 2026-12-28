@@ -10,6 +10,7 @@ import {
 } from "./preferences";
 import { link, ProjectCard, type Project } from "./ProjectCard";
 import { base, read } from "./storage";
+import { UpdateButton } from "./UpdateButton";
 import "./style.css";
 import "./projects.css";
 
@@ -130,6 +131,7 @@ function App({ initial }: { initial: Project[] }) {
       <Create />
       <main>
         <h1>{translate("プロジェクト", "Projects")}</h1>
+        <UpdateButton />
         <p role="status">{message}</p>
         {!projects.length && (
           <p>
