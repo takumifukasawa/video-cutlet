@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8.5 496 496">
+  <defs>
+    <radialGradient id="base" gradientUnits="userSpaceOnUse" cx="8" cy="8.5" r="520">
+      <stop offset="0" stop-color="#3d3d3f" />
+      <stop offset="0.5" stop-color="#292a2d" />
+      <stop offset="1" stop-color="#212226" />
+    </radialGradient>
+  </defs>
+  <rect x="8" y="8.5" width="496" height="496" rx="111" fill="url(#base)" />
+  <path
+    fill="#c7c5c4"
+    d="M116.5 234.6V97.2A24.5 24.5 0 0 1 154.7 76.2L406.6 246.6Q408.6 248.6 407 249.2C310.2 229.6 213.3 221.4 116.5 234.6Z"
+  />
+  <path
+    fill="#8c8f93"
+    d="M116.5 259V405.4A24.5 24.5 0 0 0 154.9 426.2L406.6 252.8Q408.4 251.4 407 250.6C310.2 244.1 213.3 238.7 116.5 259Z"
+  />
+</svg>

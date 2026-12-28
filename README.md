@@ -4,7 +4,7 @@ PC 版 Chrome で動く簡易動画制作ツールです。自作ブラウザゲ
 
 ## macOS で起動する
 
-初回に `npm ci` と `npm run app` を実行します。以後は Finder または Dock から **Video Cutlet.app** を開きます。プロジェクトを移動したときや Node.js のパスが変わったときは `npm run app` を再実行します。`Video Cutlet.command` でも起動できます。
+初回に `npm ci` と `npm run app` を実行します。以後は Finder または Dock から **Video Cutlet.app** を開きます。プロジェクトを移動したときや Node.js のパスが変わったときは `npm run app` を再実行します。`Video Cutlet.command` でも起動できます。アイコンを変えるときは `public/icon.svg` を編集し、`npm run icon`、`npm run app` の順に実行します。
 
 ゲームの開発サーバーを使う場合は先に起動してください。ビルド済みのフォルダとデモはそのまま開けます。起動時に「プロジェクト一覧」または最近使ったゲームを選べます。Chrome のタブを閉じてもローカルサーバーは残り、同じゲームを開くときに再利用されます。Mac の再起動後は次回起動時にサーバーが開始されます。ログは projects/server.log に保存されます。
 
