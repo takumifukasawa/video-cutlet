@@ -69,3 +69,10 @@
 - 症状 — 全検査を通した変更だけを `git add` しても、commit が拒まれる。出力を絞っていると、commit されていないことに気付かない。
 - 原因 — commit 前の検査は staging の内容ではなく作業ツリー全体を見る。未追跡の書きかけのファイルに型エラーがあると落ちる。
 - 再発したら — commit の後に `git log -1` を見て、commit されたことを確かめる。次の作業のファイルは、前の変更を commit してから作る。
+
+## 2026-12-29 テストや測定で Electron が手前に出て、利用者の作業を遮る [harness候補]
+
+- 症状 — 自動テストや測定のたびに Electron のウィンドウが手前に出て、使用中のアプリから入力を奪う。
+- 原因 — Playwright の `_electron.launch` にはブラウザの headless に当たる指定がなく、普通のアプリとして起動する。
+- 対処 — `CUTLET_HIDDEN=1` を付けると、`electron/main.mjs` がウィンドウも Dock のアイコンも出さない。隠れたウィンドウは処理が間引かれるため、`backgroundThrottling: false` も指定している。
+- 再発したら — 起動時の環境変数に `CUTLET_HIDDEN` があるかを見る。`lsappinfo front` を起動の前後で実行し、手前のアプリが変わらないことを確かめる。
