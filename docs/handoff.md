@@ -26,14 +26,16 @@
 | UI の共通化 | [デザインガイド](http://127.0.0.1:4173/__studio/design.html) →「音声の操作を比較」で変更前と現行を比較できる。録画・編集の数値、色、スイッチに [vernia-ui を採用](decisions/0006-vernia-studio.md) | [デザインガイド](design.md) と `studio.spec.ts` の表示密度テスト |
 | agent-harness | 導入済み。新しいバージョンは、commit していない変更がないときに次の session で自動で取り込まれる | `bash .harness/bin/harness status` と `bash .harness/bin/harness doctor` |
 | Electron のアプリ | main に実装済み。録画、書き出し、偽の GitHub を使った 0.1.0 から 0.1.1 への入れ替えを確認した。「再起動して更新」を押した後に自動で開き直す動作は、ビルドしたアプリでは未確認 | [決定 0029](decisions/0029-electron.md)、[決定 0030](decisions/0030-app-update.md)、electron.spec.ts、updater.spec.ts |
+| Windows x64 | ZIP を作成し、圧縮データと実行形式を確認した。同梱したアプリ本体は Mac の Electron で録画・再読込・再生・MP4 出力を確認した。Windows の実行は未確認。更新は検証済み ZIP を手動で展開する | [決定 0029](decisions/0029-electron.md)、[決定 0030](decisions/0030-app-update.md) |
 | 音声と起動 | 録音入力の中断時に無音が詰まる問題を修正。macOS の起動用アプリは作成済みで Finder からの動作は未確認 | [検証課題](tech-debt.md) |
 
 ## NEXT
 
 配布用アプリで縦横の模擬動画を再生・書き出しし、映像と音の差は 2 ms 未満だった。保存先は選択ダイアログの戻り値を自動指定し、再起動後の保存を確認した。デモ録画は 3.18 秒で 0 コマ落ち。macOS の open 経由でプロジェクト一覧の応答を確認した。Finder の直接操作と手動のフォルダ選択は未確認。
 
-1. **最初の Release を出す** 公開内容の了承後に main と tag を push し、GitHub Actions の成功後に署名して 0.1.0 を公開する。続けて 0.1.1 を公開し、隔離したアプリで更新と再起動を確かめる。
-2. **実物のマイクでナレーションを録る** 後日、利用者が編集 → タイムライン →「● ナレーション」で声と映像の位置を確かめる。公開とは独立している。
+1. **最初の Release を出す** 公開内容の了承後に main と tag を push し、GitHub Actions で Windows 用 ZIP を展開して scripts/test-desktop.mjs が通り、Mac のビルドも成功したら署名して 0.1.0 を公開する。続けて 0.1.1 を公開し、隔離したアプリで更新と再起動を確かめる。
+2. **Windows のごみ箱と更新を確認する** Windows でテスト用プロジェクトを削除し、ごみ箱から復元できるか確認する。0.1.1 公開後に 0.1.0 で更新用 ZIP を開いて展開する。
+3. **実物のマイクでナレーションを録る** 後日、利用者が編集 → タイムライン →「● ナレーション」で声と映像の位置を確かめる。公開とは独立している。
 
 計画の受け入れ条件を満たしたら計画を completed/ へ移す。
 
