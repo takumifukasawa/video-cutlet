@@ -1,3 +1,4 @@
+import { folderTitle, validProjectId } from "./projectPaths.mjs";
 import { join, resolve, isAbsolute } from "node:path";
 import {
   mkdir,
@@ -14,7 +15,7 @@ import { pipeline } from "node:stream/promises";
 export const projectsRoot = resolve(process.env.CUTLET_PROJECTS ?? "projects");
 const defaults = { game: null, selector: "canvas", stage: "stage" };
 export const isUrl = (game) => /^https?:\/\//.test(game ?? "");
-export const validId = (id) => /^[\p{L}\p{N}_-]+$/u.test(id);
+export const validId = (id) => validProjectId(id);
 export const folder = (id) => join(projectsRoot, id);
 export const normalizeGame = (game) =>
   !game || game === "demo" || isUrl(game) ? game || null : resolve(game);
@@ -25,7 +26,7 @@ export const gameTitle = (game) =>
     ? "デモ"
     : isUrl(game)
       ? new URL(game).host
-      : resolve(game).split("/").slice(-2).join("/");
+      : folderTitle(game);
 
 export async function writeSafe(file, data) {
   const tmp = file + "." + crypto.randomUUID();
@@ -81,14 +82,13 @@ export const retire = (id) => retired.add(id);
 /** 名前から ID を決め、空のフォルダを作る。 */
 export async function newFolder(title) {
   const stem =
-    title
-      .normalize("NFC")
-      .replace(/[^\p{L}\p{N}_-]+/gu, "_")
-      .slice(0, 60) || "project";
+    Array.from(title.normalize("NFC").replace(/[^\p{L}\p{N}_-]+/gu, "_"))
+      .slice(0, 60)
+      .join("") || "project";
   await mkdir(projectsRoot, { recursive: true });
   for (let n = 1; ; n++) {
     const id = n === 1 ? stem : stem + "-" + n;
-    if (retired.has(id)) continue;
+    if (retired.has(id) || !validId(id)) continue;
     try {
       await mkdir(folder(id));
       return id;
