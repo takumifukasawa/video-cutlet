@@ -1,7 +1,6 @@
 import { constants, cp, readFile, rm, stat } from "node:fs/promises";
-import { execFile } from "node:child_process";
+import { moveToTrash } from "./projectTrash.mjs";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import express from "express";
 import {
   folder,
@@ -13,10 +12,6 @@ import {
   validId,
   writeSafe,
 } from "./projects.mjs";
-
-const run = promisify(execFile);
-// macOS 14 以降に付属する、Finder のゴミ箱へ移すコマンド。テストでは差し替える。
-const trash = process.env.CUTLET_TRASH ?? "/usr/bin/trash";
 
 /** 名前だけを変える。ID と保存フォルダは変えない。 */
 async function renameProject(project, title) {
@@ -73,8 +68,7 @@ projectActions.post("/:id/copy", ...edit(copyProject));
 projectActions.delete("/:id", async (req, res) => {
   const { id } = req.params;
   if (!(await isProject(id))) return res.sendStatus(404);
-  // -s が無いと、移せなくても成功として終わる。
-  await run(trash, ["-s", folder(id)]);
+  await moveToTrash(folder(id));
   retire(id);
   res.sendStatus(204);
 });

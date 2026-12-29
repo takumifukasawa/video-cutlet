@@ -1,3 +1,4 @@
+import { insideGame } from "./projectPaths.mjs";
 import express from "express";
 import { parseArgs } from "node:util";
 import { resolve, join, extname } from "node:path";
@@ -317,7 +318,7 @@ function studio(game, origin, defaultId) {
       );
       if (extname(file) !== ".html") return next();
       const actual = await realpath(file).catch(() => null);
-      if (!actual?.startsWith(root + "/")) return res.sendStatus(404);
+      if (!actual || !insideGame(root, actual)) return res.sendStatus(404);
       html(res, await readFile(actual, "utf8"));
     });
     app.use(express.static(game));
