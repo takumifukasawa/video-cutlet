@@ -16,9 +16,13 @@ export function setMenu({ win, update }) {
           { role: "about", label: app.name + " について" },
           { label: "新しいアプリを確認…", click: () => update.ask() },
           { type: "separator" },
-          { role: "hide", label: app.name + " を隠す" },
-          { role: "hideOthers", label: "ほかを隠す" },
-          { type: "separator" },
+          ...(process.platform === "darwin"
+            ? [
+                { role: "hide", label: app.name + " を隠す" },
+                { role: "hideOthers", label: "ほかを隠す" },
+                { type: "separator" },
+              ]
+            : []),
           { role: "quit", label: app.name + " を終了" },
         ],
       },

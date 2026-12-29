@@ -9,7 +9,8 @@ import { openWindow } from "./window.mjs";
 
 // テストと測定用。画面も Dock のアイコンも出さず、使用中のアプリから操作を奪わない。
 const hidden = process.env.CUTLET_HIDDEN === "1";
-if (hidden) app.setActivationPolicy("prohibited");
+if (hidden && process.platform === "darwin")
+  app.setActivationPolicy("prohibited");
 // 開発中のアプリとテストが、入れてあるアプリの設定や二重起動の判定と混ざらないようにする。
 if (process.env.CUTLET_USER_DATA)
   app.setPath("userData", process.env.CUTLET_USER_DATA);

@@ -5,9 +5,15 @@ import { bundleOf, replaceable, replaceAfterExit, unpack } from "./replace.mjs";
 const HOUR = 60 * 60 * 1000;
 /**
  * 開いたときと 1 時間ごとに Release を調べ、終了したときに入れ替える。
- * status: off（開発中）/ idle / checking / ready（入れ替えられる）/ manual（手で入れ直す）/ error
+ * status: off（開発中）/ idle / checking / archive（Windows 用 ZIP）/ ready（入れ替えられる）/ manual（手で入れ直す）/ error
  */
-export function setupAppUpdate({ electron, config, onState = () => {} }) {
+export function setupAppUpdate({
+  electron,
+  config,
+  onState = () => {},
+  target = process.platform + "-" + process.arch,
+  lookup = findUpdate,
+}) {
   const { app, dialog, shell } = electron;
   let state = { status: "off" },
     next = "",
@@ -22,14 +28,16 @@ export function setupAppUpdate({ electron, config, onState = () => {} }) {
     set({ status: "checking" });
     try {
       const folder = join(app.getPath("userData"), "updates");
-      const found = await findUpdate({
+      const found = await lookup({
         config,
         current: app.getVersion(),
-        target: process.platform + "-" + process.arch,
+        target,
         folder,
       });
       if (!found) return set({ status: "idle" });
       const { version, url, file } = found;
+      if (target.startsWith("win32-"))
+        return set({ status: "archive", version, file });
       if (!(await replaceable(bundle)))
         return set({ status: "manual", version, url });
       next = await unpack({
@@ -57,19 +65,24 @@ export function setupAppUpdate({ electron, config, onState = () => {} }) {
   }
   async function ask() {
     if (state.status !== "off") await check();
-    const { status, version } = state;
+    const { status, version, file, url } = state;
     const text = {
       off: "開発中のアプリは更新を調べません。",
       idle: "最新です（" + app.getVersion() + "）。",
       error: "更新を調べられませんでした。" + (state.message ?? ""),
       ready: version + " の準備ができました。再起動すると入れ替わります。",
+      archive:
+        version +
+        " の ZIP を検証しました。新しいフォルダにすべて展開し、今のアプリを終了してから開いてください。",
       manual:
         version +
         " があります。アプリを「アプリケーション」フォルダに置いていないため、自動では入れ替えられません。",
     }[status];
-    const action = { ready: "再起動して更新", manual: "ダウンロードを開く" }[
-      status
-    ];
+    const action = {
+      archive: "ZIP の場所を開く",
+      ready: "再起動して更新",
+      manual: "ダウンロードを開く",
+    }[status];
     const { response } = await dialog.showMessageBox({
       message: text,
       buttons: action ? [action, "後で"] : ["OK"],
@@ -77,13 +90,15 @@ export function setupAppUpdate({ electron, config, onState = () => {} }) {
     });
     if (!action || response) return;
     if (status === "ready") restart();
-    else void shell.openExternal(state.url);
+    else if (status === "archive") shell.showItemInFolder(file);
+    else void shell.openExternal(url);
   }
   if (app.isPackaged && config.publicKey) {
     set({ status: "idle" });
     void check();
-    setInterval(check, HOUR).unref();
+    const timer = setInterval(check, HOUR).unref();
     app.on("will-quit", () => {
+      clearInterval(timer);
       if (next) replaceAfterExit({ pid: process.pid, next, bundle, reopen });
     });
   }

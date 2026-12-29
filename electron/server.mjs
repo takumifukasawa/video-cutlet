@@ -12,7 +12,7 @@ function start(root, port, env) {
     child.stderr.on("data", (data) => (errors += data));
     child.stdout.on("data", (data) => {
       out += data;
-      const url = /^http:\/\/\S+(?=\n)/m.exec(out)?.[0];
+      const url = /^http:\/\/\S+(?=\r?\n)/m.exec(out)?.[0];
       if (url) done({ url, child });
     });
     child.once("exit", (code) =>

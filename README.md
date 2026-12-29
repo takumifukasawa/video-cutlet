@@ -1,6 +1,16 @@
 # Video Cutlet
 
-PC 版 Chrome で動く簡易動画制作ツールです。自作ブラウザゲームの canvas の録画や、読み込んだ動画と音声を編集して MP4 に書き出します。Node.js 24 と Google Chrome を使います。
+Windows と macOS のデスクトップアプリ、または PC の Chrome で使う動画制作ツールです。自作ブラウザゲームの canvas の録画や、読み込んだ動画と音声を編集して MP4 に書き出します。ソースから起動する場合は Node.js 24 を使います。
+
+## Windows で起動する
+
+1. Windows x64 用の `Video-Cutlet-win-x64.zip` を右クリックし「すべて展開」を選びます。
+2. 展開先の `Video Cutlet.exe` を開きます。隣にあるフォルダや DLL も必要です。Windows 用のコード署名はありません。
+3. 「ファイル」→「プロジェクトの保存先を変える…」で保存先を選べます。初期設定ではアプリのユーザーデータ内の `projects` に保存されます。
+
+更新は「Video Cutlet」→「新しいアプリを確認…」→「ZIP の場所を開く」で署名を検証した ZIP を表示します。別のフォルダにすべて展開し、古いアプリを終了して新しい実行ファイルを開きます。
+
+ソースから起動するときはリポジトリで `npm ci` → `npm run desktop` を実行します。配布用 ZIP は `npm run dist:win` で `release` に作られます。
 
 ## macOS で起動する
 

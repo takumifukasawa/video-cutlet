@@ -159,3 +159,34 @@ test.describe("入れ替え", () => {
     ).toBe(false);
   });
 });
+
+test("Windows は検証済み ZIP の場所を開き、終了時に Mac 用の入れ替えを行わない", async () => {
+  const { setupAppUpdate } = await import("./updater/index.mjs");
+  const config = JSON.parse(await readFile("release.config.json", "utf8"));
+  const { EventEmitter } = await import("node:events");
+  const app = Object.assign(new EventEmitter(), {
+    isPackaged: true,
+    getPath: () => root,
+    getVersion: () => "0.1.0",
+  });
+  const opened: string[] = [];
+  const file = join(root, "Video-Cutlet-win-x64.zip");
+  const update = setupAppUpdate({
+    electron: {
+      app,
+      dialog: { showMessageBox: async () => ({ response: 0 }) },
+      shell: { showItemInFolder: (path: string) => opened.push(path) },
+    },
+    config,
+    target: "win32-x64",
+    lookup: async ({ target, config }: any) => {
+      expect(config.updateFiles[target]).toBe("Video-Cutlet-win-x64.zip");
+      return { version: "0.1.1", file };
+    },
+  });
+  await update.ask();
+  expect(update.state().status).toBe("archive");
+  expect(opened).toEqual([file]);
+  update.restart();
+  app.emit("will-quit");
+});
